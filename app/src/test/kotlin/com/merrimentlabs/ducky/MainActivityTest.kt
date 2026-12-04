@@ -298,8 +298,16 @@ class MainActivityTest {
         shadowOf(nm).setNotificationsEnabled(false)
         NotificationAsk.markAsked(context)
         launch()
+        // Refused for good, as recorded from Android's answer (asked before, and no dialog now).
+        NotificationAsk.beforeAsking(activity!!)
+        NotificationAsk.recordAnswer(activity!!, granted = false)
+        scenario!!.moveToState(Lifecycle.State.STARTED)
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
         rule.awaitNode { onNodeWithText("Notifications are off, so the alarm can't show when time's up") }
         rule.onNodeWithText("Not now").assertDoesNotExist()
+        // Refused for good: the fix is Android's settings page.
+        rule.onNodeWithText("Notifications are off, so the alarm can't show when time's up").performClick()
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, shadowOf(activity!!).nextStartedActivity?.action)
     }
 
     @Test
@@ -342,12 +350,32 @@ class MainActivityTest {
         assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), request.requestedPermissions.toList())
         assertFalse(NotificationAsk.pending(context)) // remembered before the dialog shows
 
-        // Denied: the banner moves on from the reason to what is true now.
+        // The first "Don't allow": Android then offers a rationale, so it would still ask, and the
+        // banner asks with its dialog again.
+        val rationale = { on: Boolean -> shadowOf(context.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS, on) }
+        rationale(true)
         answerPermissionRequest(request, PackageManager.PERMISSION_DENIED)
-        rule.awaitNode { onNodeWithText("Notifications are off, so the alarm can't show when time's up") }
-            .performClick()
-        val started = shadowOf(activity!!).nextStartedActivity
-        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, started.action)
+        rule.awaitNode { onNodeWithText("The alarm can't show when time's up") }
+        rule.awaitNode { onNodeWithText("Allow notifications") }.performClick()
+        rule.awaitNode { onNodeWithText("Ducky rings through a notification. Allow notifications so the alarm can show.") }
+        assertTrue("the first answer was recorded as not refused for good", NotificationAsk.androidWillAsk(context, null))
+        val next = shadowOf(activity!!).nextStartedActivity
+        assertFalse("no Settings page after one refusal: $next", next?.action.orEmpty().startsWith("android.settings"))
+    }
+
+    @Test
+    fun `allowed then taken back, the banner asks with Android's dialog, not Settings`() {
+        shadowOf(nm).setNotificationsEnabled(false)
+        launch()
+        // Asked once and allowed; the permission was later taken back (no rationale on Android 13+ then).
+        NotificationAsk.beforeAsking(activity!!)
+        NotificationAsk.recordAnswer(activity!!, granted = true)
+        scenario!!.moveToState(Lifecycle.State.STARTED)
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+        rule.awaitNode { onNodeWithContentDescription("Add 30 seconds") }.performClick()
+        rule.awaitNode { onNodeWithText("The alarm can't show when time's up") }
+        rule.awaitNode { onNodeWithText("Allow notifications") }.performClick()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), shadowOf(activity!!).lastRequestedPermission?.requestedPermissions?.toList())
     }
 
     @Test

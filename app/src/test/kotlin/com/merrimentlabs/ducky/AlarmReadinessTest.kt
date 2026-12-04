@@ -96,4 +96,25 @@ class AlarmReadinessTest {
         assertFalse("30 days on", FullScreenTip.dismissed(context, t0 + FullScreenTip.QUIET_MILLIS))
         assertFalse("a clock set back is not hidden forever", FullScreenTip.dismissed(context, t0 - 1_000L))
     }
+
+    @Test
+    fun refusedForGoodIsReadFromAndroidsAnswerNeverGuessed() {
+        // The second "Don't allow": a rationale before, none after.
+        assertTrue(NotificationAsk.refusedForGood(granted = false, askedBefore = true, rationaleBefore = true, rationaleAfter = false))
+        // Android answered without a dialog after an earlier ask.
+        assertTrue(NotificationAsk.refusedForGood(granted = false, askedBefore = true, rationaleBefore = false, rationaleAfter = false))
+        // The first "Don't allow": Android then offers a rationale.
+        assertFalse(NotificationAsk.refusedForGood(granted = false, askedBefore = false, rationaleBefore = false, rationaleAfter = true))
+        // The first question dismissed with Back: no grant, no rationale, never asked before.
+        assertFalse(NotificationAsk.refusedForGood(granted = false, askedBefore = false, rationaleBefore = false, rationaleAfter = false))
+        assertFalse(NotificationAsk.refusedForGood(granted = true, askedBefore = true, rationaleBefore = true, rationaleAfter = false))
+    }
+
+    @Test
+    fun androidWouldAskUnlessGrantedOrRefusedForGoodWithoutARationale() {
+        assertTrue("never asked", NotificationAsk.androidWillAsk(granted = false, refusedForGood = false, showRationale = false))
+        assertTrue("refused once", NotificationAsk.androidWillAsk(granted = false, refusedForGood = false, showRationale = true))
+        assertFalse("refused for good", NotificationAsk.androidWillAsk(granted = false, refusedForGood = true, showRationale = false))
+        assertFalse("granted", NotificationAsk.androidWillAsk(granted = true, refusedForGood = false, showRationale = false))
+    }
 }

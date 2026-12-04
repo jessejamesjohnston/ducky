@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
  * app installed from outside a store.
  */
 @Composable
-internal fun UpdatesRow(onAnswer: (BarMessage) -> Unit) {
+internal fun UpdatesRow(onAnswer: (BarMessage) -> Unit, barFocus: BarFocus? = null) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val haptic = rememberHaptic()
@@ -78,7 +78,8 @@ internal fun UpdatesRow(onAnswer: (BarMessage) -> Unit) {
         notificationsOff = notificationsOff(context)
         androidWillAsk = NotificationAsk.androidWillAsk(context, activity)
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        activity?.let { NotificationAsk.recordAnswer(it, granted) }
         answered()
         refresh()
     }
@@ -99,6 +100,8 @@ internal fun UpdatesRow(onAnswer: (BarMessage) -> Unit) {
     val resources = LocalResources.current
 
     TwoTargetSwitchRow(
+        rowFocus = if (barFocus != null) Modifier.barRowFocus(barFocus) else Modifier,
+        switchFocus = if (barFocus != null) Modifier.barSwitchFocus(barFocus) else Modifier,
         icon = R.drawable.ic_system_update,
         title = stringResource(R.string.update_check),
         subtitle = subtitle,
@@ -141,7 +144,7 @@ internal fun UpdatesRow(onAnswer: (BarMessage) -> Unit) {
             onNotNow = { answered(); refresh() },
             onContinue = {
                 // Remembered before the dialog shows, the same memory the alarm card uses.
-                NotificationAsk.markAsked(context)
+                activity?.let { NotificationAsk.beforeAsking(it) } ?: NotificationAsk.markAsked(context)
                 prefs.askPending = false
                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             },
@@ -151,7 +154,7 @@ internal fun UpdatesRow(onAnswer: (BarMessage) -> Unit) {
         NotificationsOffNote(
             canAsk = androidWillAsk,
             onAllow = {
-                NotificationAsk.markAsked(context)
+                activity?.let { NotificationAsk.beforeAsking(it) } ?: NotificationAsk.markAsked(context)
                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             },
         )

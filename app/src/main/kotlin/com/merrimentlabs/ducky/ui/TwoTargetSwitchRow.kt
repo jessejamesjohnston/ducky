@@ -58,6 +58,9 @@ internal fun TwoTargetSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     switchLabel: String,
     modifier: Modifier = Modifier,
+    // Focus wiring from the page (the message bar's place in the Tab order); before each target's focusable.
+    rowFocus: Modifier = Modifier,
+    switchFocus: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(modifier.fillMaxWidth().padding(end = SettingsMetrics.ROW_END_BEFORE_ICON), verticalAlignment = Alignment.CenterVertically) {
@@ -65,6 +68,7 @@ internal fun TwoTargetSwitchRow(
             Modifier
                 .weight(1f)
                 .heightIn(min = SettingsMetrics.ROW_MIN_HEIGHT)
+                .then(rowFocus)
                 .focusRing(RectangleShape, focusRingColor())
                 .clickable(role = Role.Button, onClick = onClick)
                 // One phrase for the whole row; a changed subtitle is read out.
@@ -93,6 +97,7 @@ internal fun TwoTargetSwitchRow(
         Box(
             Modifier
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .then(switchFocus)
                 .focusRing(RoundedCornerShape(24.dp), focusRingColor())
                 .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
                 .semantics { contentDescription = switchLabel },

@@ -20,7 +20,7 @@ internal enum class LinkTarget {
 
 /**
  * The one rule for where links open. On a laptop-class device (one that reports
- * [PackageManager.FEATURE_PC], as Chromebooks and Googlebooks do) Ducky is one window among
+ * [PackageManager.FEATURE_PC], as Googlebooks do) Ducky is one window among
  * several, so a link opens in the browser as a normal tab. Everywhere else it opens in a Custom
  * Tab, unless no installed browser provides Custom Tabs.
  */

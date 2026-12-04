@@ -95,6 +95,7 @@ class MessageBarTest {
         compose.mainClock.advanceTimeBy(5_500)
         assertTrue("still shown at 5.5 s", shown("You have the latest version"))
         compose.mainClock.advanceTimeBy(1_000)
+        settle()
         assertTrue("gone after 6 seconds", !shown("You have the latest version"))
     }
 
@@ -106,6 +107,7 @@ class MessageBarTest {
         compose.mainClock.advanceTimeBy(9_500)
         assertTrue("still shown at 9.5 s", shown("Version 9.0.0 is available"))
         compose.mainClock.advanceTimeBy(1_000)
+        settle()
         assertTrue("gone after 10 seconds", !shown("Version 9.0.0 is available"))
     }
 
@@ -117,6 +119,7 @@ class MessageBarTest {
         compose.mainClock.advanceTimeBy(25_000)
         assertTrue("still shown at 25 s: 10 s with an action, times three", shown("Version 9.0.0 is available"))
         compose.mainClock.advanceTimeBy(6_000)
+        settle()
         assertTrue(!shown("Version 9.0.0 is available"))
     }
 

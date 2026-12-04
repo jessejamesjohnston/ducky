@@ -95,6 +95,12 @@ object NotificationAsk {
     private const val PREFS = "ducky_ui"
     private const val ASKED = "notifications_asked"
     private const val DEFERRED = "notifications_deferred"
+    /** Refused for good, as recorded from Android's answer to Ducky's own question ([refusedForGood]). */
+    private const val REFUSED = "notifications_refused"
+    /** Kept from just before the question until its answer: had Ducky asked before, and did Android offer a rationale. */
+    private const val ASKED_BEFORE = "notifications_asked_before"
+    private const val RATIONALE_BEFORE = "notifications_rationale_before"
+    private const val PERMISSION = android.Manifest.permission.POST_NOTIFICATIONS
 
     private fun granted(context: Context) =
         context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
@@ -126,17 +132,56 @@ object NotificationAsk {
     }
 
     /**
-     * Whether Android would show its notification question now: the permission is missing, and
-     * either Ducky never asked (for an alarm or for the weekly update check: one memory for both)
-     * or Android still offers to ask again ([showRationale]). False once it was refused for good.
+     * Whether Android would show its notification question now (one memory for the alarm card and
+     * the weekly update check): the permission is missing and it was not refused for good, or
+     * Android offers to ask again ([showRationale]). Having asked once is not enough to say no: a
+     * single refusal, a first question dismissed with Back, or a permission allowed and later
+     * taken back (in Android's settings, or by its reset for unused apps) all still let Android ask.
      */
-    fun androidWillAsk(granted: Boolean, askedBefore: Boolean, showRationale: Boolean): Boolean =
-        !granted && (!askedBefore || showRationale)
+    fun androidWillAsk(granted: Boolean, refusedForGood: Boolean, showRationale: Boolean): Boolean =
+        !granted && (!refusedForGood || showRationale)
 
     /** [androidWillAsk] for this app now; [activity] answers Android's "ask again" question. */
-    fun androidWillAsk(context: Context, activity: android.app.Activity?): Boolean = androidWillAsk(
-        granted = granted(context),
-        askedBefore = prefs(context).getBoolean(ASKED, false),
-        showRationale = activity?.shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS) == true,
-    )
+    fun androidWillAsk(context: Context, activity: android.app.Activity?): Boolean {
+        val granted = granted(context)
+        // Allowed since (in Android's settings): a refusal recorded earlier no longer holds.
+        if (granted && prefs(context).getBoolean(REFUSED, false)) prefs(context).edit { putBoolean(REFUSED, false) }
+        return androidWillAsk(
+            granted = granted,
+            refusedForGood = prefs(context).getBoolean(REFUSED, false),
+            showRationale = activity?.shouldShowRequestPermissionRationale(PERMISSION) == true,
+        )
+    }
+
+    /**
+     * Whether Android's answer to Ducky's question means refused for good (rule 18: recorded from the
+     * answer, never guessed): not granted, no rationale now, and either Android offered one just
+     * before (this was the second "Don't allow") or Ducky had asked before (Android answered
+     * without showing anything, because the refusal already stood). A first question dismissed
+     * with Back is neither.
+     */
+    fun refusedForGood(granted: Boolean, askedBefore: Boolean, rationaleBefore: Boolean, rationaleAfter: Boolean): Boolean =
+        !granted && !rationaleAfter && (rationaleBefore || askedBefore)
+
+    /** Just before Ducky asks: what its answer will be read against, and that Ducky asked. */
+    fun beforeAsking(activity: android.app.Activity) {
+        val p = prefs(activity)
+        p.edit {
+            putBoolean(ASKED_BEFORE, p.getBoolean(ASKED, false))
+            putBoolean(RATIONALE_BEFORE, activity.shouldShowRequestPermissionRationale(PERMISSION))
+            putBoolean(ASKED, true)
+        }
+    }
+
+    /** Records Android's answer to Ducky's question: refused for good, or not ([refusedForGood]). */
+    fun recordAnswer(activity: android.app.Activity, granted: Boolean) {
+        val p = prefs(activity)
+        val refused = refusedForGood(
+            granted = granted,
+            askedBefore = p.getBoolean(ASKED_BEFORE, false),
+            rationaleBefore = p.getBoolean(RATIONALE_BEFORE, false),
+            rationaleAfter = activity.shouldShowRequestPermissionRationale(PERMISSION),
+        )
+        p.edit { putBoolean(REFUSED, refused) }
+    }
 }

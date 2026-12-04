@@ -18,6 +18,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -50,6 +59,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h2200dp")
+@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 class UpdatesRowTest {
 
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
@@ -61,9 +71,15 @@ class UpdatesRowTest {
     @After fun realGitHub() { UpdateChecker.factory = { UpdateChecker() } }
 
     private var visible by mutableStateOf(true)
+    private lateinit var inputMode: InputModeManager
 
     private fun show() {
-        rule.setContent { TimerTheme { if (visible) SettingsScreen(onBack = {}, onOpenLicenses = {}) } }
+        rule.setContent {
+            TimerTheme {
+                inputMode = LocalInputModeManager.current
+                if (visible) SettingsScreen(onBack = {}, onOpenLicenses = {})
+            }
+        }
         rule.awaitNode { onNode(hasContentDescription("Check weekly") and hasClickAction()) }
     }
 
@@ -124,7 +140,7 @@ class UpdatesRowTest {
         assertNull(shadowOf(rule.activity).lastRequestedPermission)
         rule.onNodeWithText("Continue").performClick()
         assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), shadowOf(rule.activity).lastRequestedPermission?.requestedPermissions?.toList())
-        assertTrue("the ask is remembered with the alarm card's", !NotificationAsk.androidWillAsk(app, null))
+        assertFalse("the ask is remembered with the alarm card's", NotificationAsk.pending(app))
     }
 
     @Test
@@ -158,12 +174,101 @@ class UpdatesRowTest {
 
     private val offNote = "Notifications are off, so a new version won't be announced"
 
+    /** Android's rationale flag as it would stand now. */
+    private fun rationale(on: Boolean) = shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS, on)
+
+    /** Ducky asks and Android answers "Don't allow", as Android leaves its flags (rule 18 reads the answer). */
+    private fun dontAllow(rationaleAfter: Boolean) {
+        NotificationAsk.beforeAsking(rule.activity)
+        rationale(rationaleAfter)
+        NotificationAsk.recordAnswer(rule.activity, granted = false)
+    }
+
+    /** The first "Don't allow" (Android then offers a rationale), then the second (it no longer does). */
+    private fun refuseTwice() {
+        rationale(false)
+        dontAllow(rationaleAfter = true)
+        dontAllow(rationaleAfter = false)
+    }
+
+    private fun noteAction(): String? = listOf("Allow notifications", "Open Settings")
+        .firstOrNull { rule.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun neverAskedSwitchingOnShowsTheSentenceAndNoNote() {
+        show()
+        switch().performClick()
+        rule.onNodeWithText(ask).assertExists()
+        rule.onNodeWithText(offNote).assertDoesNotExist()
+    }
+
+    @Test
+    fun refusedOnceTheNoteOffersAllowNotifications() {
+        UpdatePrefs(app).weekly = true
+        rationale(false)
+        dontAllow(rationaleAfter = true)
+        show()
+        rule.onNodeWithText(offNote).assertExists()
+        assertEquals("Allow notifications", noteAction())
+    }
+
+    @Test
+    fun refusedTwiceTheNoteOffersOpenSettingsUntilNotificationsAreAllowed() {
+        UpdatePrefs(app).weekly = true
+        refuseTwice()
+        show()
+        rule.onNodeWithText(offNote).assertExists()
+        assertEquals("Open Settings", noteAction())
+        // Allowed in Android's settings, then taken back: the refusal no longer stands, Android would ask.
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        visitAgain()
+        rule.onNodeWithText(offNote).assertDoesNotExist()
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        visitAgain()
+        assertEquals("Allow notifications", noteAction())
+    }
+
+    @Test
+    fun allowedThenTakenBackSwitchingOnShowsTheSentence() {
+        // Asked once and allowed; later revoked in Android's settings or by its reset for unused apps.
+        rationale(false)
+        NotificationAsk.beforeAsking(rule.activity)
+        NotificationAsk.recordAnswer(rule.activity, granted = true)
+        show()
+        switch().performClick()
+        rule.onNodeWithText(ask).assertExists()
+        assertEquals(null, noteAction())
+    }
+
+    @Test
+    fun aFirstQuestionDismissedWithBackStillLetsAndroidAsk() {
+        show()
+        switch().performClick()
+        rule.onNodeWithText("Continue").performClick()
+        // Back on Android's dialog: no grant, and no rationale either.
+        rationale(false)
+        NotificationAsk.recordAnswer(rule.activity, granted = false)
+        visitAgain()
+        rule.onNodeWithText(offNote).assertExists()
+        assertEquals("Allow notifications", noteAction())
+    }
+
+    @Test
+    fun androidAnsweringWithoutADialogAfterAnEarlierAskIsRefusedForGood() {
+        UpdatePrefs(app).weekly = true
+        rationale(false)
+        NotificationAsk.markAsked(app)
+        dontAllow(rationaleAfter = false)
+        show()
+        assertEquals("Open Settings", noteAction())
+    }
+
     @Test
     fun afterOneRefusalTheNoteOffersAllowNotificationsWhichAsksAndroidDirectly() {
         // One "Don't allow": Android would still ask once more.
         UpdatePrefs(app).weekly = true
-        NotificationAsk.markAsked(app)
-        shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS, true)
+        rationale(false)
+        dontAllow(rationaleAfter = true)
         show()
         rule.onNodeWithText(ask).assertDoesNotExist()
         rule.onNodeWithText(offNote).assertExists()
@@ -236,7 +341,7 @@ class UpdatesRowTest {
 
     @Test
     fun withNotificationsRefusedForGoodANoteOffersOpenSettings() {
-        NotificationAsk.markAsked(app)
+        refuseTwice()
         show()
         switch().performClick()
         rule.onNodeWithText(ask).assertDoesNotExist()
@@ -308,6 +413,80 @@ class UpdatesRowTest {
         github.code = 500
         answers("GitHub didn't answer with a release. Try again later.")
         assertEquals(3, github.asked.size)
+    }
+
+    private fun closeButton() = rule.onNode(hasContentDescription("Close") and hasClickAction())
+    private fun viewRelease() = rule.onNode(hasText("View release") and hasClickAction())
+    private fun tab(from: androidx.compose.ui.test.SemanticsNodeInteraction, shift: Boolean = false) = from.performKeyInput {
+        if (shift) withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } else pressKey(Key.Tab)
+    }
+
+    @Test
+    fun withTheBarShowingItsControlsAreTheNextTabStopsAfterTheRowThenTheSwitch() {
+        github.body = """{"tag_name":"v9.0.0"}"""
+        show()
+        rule.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        checkNow().requestFocus()
+        checkNow().performKeyInput { pressKey(Key.Enter) }
+        rule.awaitNode { onNode(hasText("Version 9.0.0 is available")) }
+        checkNow().assertIsFocused()
+        tab(checkNow())
+        viewRelease().assertIsFocused()
+        tab(viewRelease())
+        closeButton().assertIsFocused()
+        tab(closeButton())
+        switch().assertIsFocused()
+        tab(switch(), shift = true)
+        closeButton().assertIsFocused()
+        tab(closeButton(), shift = true)
+        viewRelease().assertIsFocused()
+        tab(viewRelease(), shift = true)
+        checkNow().assertIsFocused()
+    }
+
+    @Test
+    fun aPlainAnswersCloseIsTheNextStopAndClosingItReturnsFocusToTheRow() {
+        github.body = """{"tag_name":"v0.0.1"}"""
+        show()
+        rule.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        checkNow().requestFocus()
+        checkNow().performKeyInput { pressKey(Key.Enter) }
+        rule.awaitNode { onNode(hasText("You have the latest version")) }
+        checkNow().assertIsFocused()
+        tab(checkNow())
+        closeButton().assertIsFocused()
+        tab(closeButton())
+        switch().assertIsFocused()
+        tab(switch(), shift = true)
+        closeButton().assertIsFocused()
+        closeButton().performKeyInput { pressKey(Key.Enter) }
+        rule.waitForIdle()
+        rule.onNodeWithText("You have the latest version").assertDoesNotExist()
+        checkNow().assertIsFocused()
+    }
+
+    @Test
+    fun withoutTheBarTheSwitchFollowsTheRow() {
+        show()
+        rule.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        checkNow().requestFocus()
+        tab(checkNow())
+        switch().assertIsFocused()
+    }
+
+    @Test
+    fun theLineReadsCheckingForTheWholeOfASlowOfflineWait() {
+        val release = CountDownLatch(1)
+        github.stream = { release.await(5, TimeUnit.SECONDS); throw java.net.SocketTimeoutException("timed out") }
+        show()
+        checkNow().performSemanticsAction(SemanticsActions.OnClick)
+        repeat(5) {
+            rule.awaitNode { onNode(hasContentDescription("Check for updates, Checking GitHub…")) }
+            Thread.sleep(100)
+        }
+        release.countDown()
+        rule.awaitNode { onNode(hasText("Couldn't reach GitHub. Check your connection and try again.")) }
+        assertEquals(idleOff, line())
     }
 
     @Test

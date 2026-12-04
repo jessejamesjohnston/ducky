@@ -66,6 +66,7 @@ fun SettingsScreen(
     val style = LocalAppStyle.current
     // The bottom message bar: the answer of a check for updates, one at a time.
     var message by remember { mutableStateOf<BarMessage?>(null) }
+    val barFocus = remember { BarFocus() }
 
     // A centered column, width-capped so cards don't stretch edge to edge in a wide window, with
     // the house margins (SettingsMetrics). Order matters: widthIn must cap the incoming max BEFORE
@@ -106,12 +107,13 @@ fun SettingsScreen(
                 TimeButtonsCard(s.incrementsSeconds)
                 StyleCard(selectedKey = s.styleKey)
                 ColorCard(seedArgb = s.seedColorArgb)
-                AboutCard(revealAbout, onAboutRevealed, onOpenLicenses, onUpdateAnswer = { message = it })
+                AboutCard(revealAbout, onAboutRevealed, onOpenLicenses, onUpdateAnswer = { message = it }, barFocus = barFocus)
             }
         }
         MessageBar(
             message,
             onDismiss = { message = null },
+            focus = barFocus,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()

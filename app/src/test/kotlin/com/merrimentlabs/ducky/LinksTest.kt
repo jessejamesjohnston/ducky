@@ -177,4 +177,9 @@ class LinksTest {
         const val CUSTOM_TABS_SERVICE = "android.support.customtabs.action.CustomTabsService"
         const val SESSION_EXTRA = "android.support.customtabs.extra.SESSION"
     }
+
+    @Test fun theOpenInBrowserArrowMirrorsRightToLeft() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        assertTrue(context.getDrawable(com.merrimentlabs.ducky.R.drawable.ic_open_in_new)!!.isAutoMirrored)
+    }
 }

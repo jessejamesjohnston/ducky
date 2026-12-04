@@ -57,6 +57,7 @@ internal fun AboutCard(
     onAboutRevealed: () -> Unit,
     onOpenLicenses: () -> Unit,
     onUpdateAnswer: (BarMessage) -> Unit = {},
+    barFocus: BarFocus? = null,
 ) {
     val context = LocalContext.current
     val haptic = rememberHaptic()
@@ -121,7 +122,7 @@ internal fun AboutCard(
                 onClick = browse(R.string.license_url),
             )
             SettingsDivider()
-            UpdatesRow(onAnswer = onUpdateAnswer)
+            UpdatesRow(onAnswer = onUpdateAnswer, barFocus = barFocus)
             SettingsDivider()
             SettingsActionRow(
                 title = stringResource(R.string.help),

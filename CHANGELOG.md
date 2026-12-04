@@ -25,6 +25,14 @@ All notable changes to Ducky are recorded here. The format follows
   after you turn it on, and it waits for a connection.
 - The message bar stays 6 seconds for a plain answer and 10 seconds with "View release" (longer
   if you asked Android for more time to act).
+- With a keyboard, the message bar's buttons ("View release", then Close) are the next Tab stops
+  after "Check for updates", before its switch. The bar never takes focus when it appears, and
+  closing it from one of its buttons returns focus to the row.
+- Whether Android would still ask for notifications is now read from its answer to Ducky's own
+  question, never guessed. After a single "Don't allow", a first question dismissed with Back, or
+  notifications allowed and later taken back, Ducky asks with Android's dialog again (the alarm
+  card and the update check alike); only after a refusal for good does it point to Settings.
+- In a right-to-left language the open-in-browser arrow on Settings rows points the other way.
 - The Privacy row reads "Ducky collects nothing and talks only to GitHub, when it checks for
   updates".
 
@@ -39,7 +47,7 @@ All notable changes to Ducky are recorded here. The format follows
   where a pale accent wouldn't stand out), not only a darker fill.
 - Interface text is set in Figtree, the typeface of Merriment Labs' other apps; the clock keeps
   each style's own face.
-- On a Chromebook or Googlebook the window asks for about 1040 x 700dp, its caption bar takes the
+- On a Googlebook the window asks for about 1040 x 700dp, its caption bar takes the
   page color, and Ctrl+comma (Settings) appears in the system's keyboard shortcuts list.
 - Before Android asks for notifications, Ducky says why and waits for Continue (or Not now). A
   setting to turn on in Android now reads "Open Settings", and a second ask "Allow notifications".
@@ -50,7 +58,7 @@ All notable changes to Ducky are recorded here. The format follows
 - A new widget lands at 3 × 2, the size and layout its preview shows, instead of a one-row strip.
   It can still be resized down to the strip.
 - Links in Settings, About open in a browser tab over Ducky on phones, foldables and tablets, and
-  as a normal tab in your browser on a Chromebook or Googlebook. Where no browser offers in-app
+  as a normal tab in your browser on a Googlebook. Where no browser offers in-app
   tabs, they open in the browser as before.
 - The tagline on the About screen uses a curly apostrophe, as it does on the website and in the
   README.

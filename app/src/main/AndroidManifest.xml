@@ -47,7 +47,7 @@
              below (swapped at runtime so the app icon, and the icon circle
              Android 17 derives from it on notifications, follows the user's
              accent color). MainActivity itself has no LAUNCHER filter. -->
-        <!-- On a laptop (Googlebook, Chromebook) the window opens at the family's 1040 x 700dp
+        <!-- On a laptop (a Googlebook) the window opens at the family's 1040 x 700dp
              and can be resized down to 320dp either way. -->
         <activity
             android:name=".MainActivity"

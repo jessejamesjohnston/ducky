@@ -15,12 +15,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -50,10 +54,16 @@ data class BarMessage(val text: String, val actionLabel: String? = null, val onA
  *   it stays while either has focus.
  * - A new message replaces the one showing.
  *
+ * - It never takes focus when it appears. With [focus], the keyboard reaches its controls right
+ *   after the row that produced the answer, and closing it from one of its controls puts focus
+ *   back on that row.
+ *
  * The caller places it above the system bars and inside its content column.
  */
 @Composable
-fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier = Modifier, focus: BarFocus? = null) {
+    val showing = message != null
+    SideEffect { focus?.showing = showing }
     if (message == null) return
     val accessibility = LocalAccessibilityManager.current
     var focused by remember(message.id) { mutableStateOf(false) }
@@ -71,22 +81,58 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
         shape = RoundedCornerShape(12.dp),
         modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.onFocusChanged { focused = it.hasFocus },
     ) {
+        // Closing from a control in the bar hands focus back to the row; never otherwise.
+        fun close() {
+            if (focused) focus?.row?.let { runCatching { it.requestFocus() } }
+            onDismiss()
+        }
+        val hasAction = message.actionLabel != null && message.onAction != null
         Row(Modifier.heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
-            if (message.actionLabel != null && message.onAction != null) {
+            if (hasAction) {
                 TextButton(
-                    onClick = { message.onAction.invoke(); onDismiss() },
-                    modifier = Modifier.heightIn(min = 48.dp).focusRing(CircleShape, scheme.inversePrimary)
+                    onClick = { message.onAction!!.invoke(); close() },
+                    modifier = Modifier.then(if (focus != null) Modifier.barFirstFocus(focus) else Modifier).heightIn(min = 48.dp).focusRing(CircleShape, scheme.inversePrimary)
                 ) {
-                    Text(message.actionLabel, color = scheme.inversePrimary)
+                    Text(message.actionLabel!!, color = scheme.inversePrimary)
                 }
             }
-            IconButton(onClick = onDismiss, modifier = Modifier.focusRing(CircleShape, scheme.inversePrimary)) {
+            val closeFocus = when {
+                focus == null -> Modifier
+                hasAction -> Modifier.barLastFocus(focus)
+                else -> Modifier.barFirstFocus(focus).barLastFocus(focus)
+            }
+            IconButton(onClick = { close() }, modifier = closeFocus.focusRing(CircleShape, scheme.inversePrimary)) {
                 Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_close), modifier = Modifier.size(24.dp))
             }
         }
     }
 }
+
+/**
+ * The keyboard path through the updates row and the message bar under it. While the bar shows,
+ * Tab goes from the row to the bar's controls ("View release", then Close) and from them on to the
+ * row's switch, and Shift+Tab back the same way, although the bar is drawn at the bottom of the page.
+ */
+internal class BarFocus {
+    val row = FocusRequester()
+    val switch = FocusRequester()
+    val barFirst = FocusRequester()
+    val barLast = FocusRequester()
+    var showing by mutableStateOf(false)
+}
+
+/** On the updates row: while the bar shows, the next stop is the bar's first control. */
+internal fun Modifier.barRowFocus(f: BarFocus): Modifier = focusRequester(f.row).focusProperties { if (f.showing) next = f.barFirst }
+
+/** On the row's switch: while the bar shows, the stop before it is the bar's last control. */
+internal fun Modifier.barSwitchFocus(f: BarFocus): Modifier = focusRequester(f.switch).focusProperties { if (f.showing) previous = f.barLast }
+
+/** On the bar's first control: back goes to the row. */
+private fun Modifier.barFirstFocus(f: BarFocus): Modifier = focusRequester(f.barFirst).focusProperties { previous = f.row }
+
+/** On the bar's last control: on goes to the switch. */
+private fun Modifier.barLastFocus(f: BarFocus): Modifier = focusRequester(f.barLast).focusProperties { next = f.switch }
 
 /**
  * How long a bar shows: Android's recommended timeout (the person's "time to take action" setting)

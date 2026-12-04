@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     // when the system answers without showing a dialog (no pause/resume to notice it by).
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            NotificationAsk.recordAnswer(this, granted)
             notificationAnswers.intValue++
             // A ring playing now posted its card while notifications were off: post it again.
             if (granted) AlarmRingService.repostIfRinging(this)
@@ -104,18 +105,17 @@ class MainActivity : ComponentActivity() {
 
     /** Remembered before the dialog shows, so a rotation while it is up never asks twice. */
     private fun askNotifications() {
-        NotificationAsk.markAsked(this)
+        NotificationAsk.beforeAsking(this)
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     /**
-     * After one "Don't allow" Android still shows its dialog once more; after the second it
-     * answers by itself, so the fix there is the settings page. Also false when the permission is
-     * granted and the app's notifications are switched off (only Settings turns them back on).
+     * Whether Android would still show its dialog ([NotificationAsk.androidWillAsk]): after one
+     * "Don't allow" it shows it once more; after the second, recorded from that answer, it answers
+     * by itself, so the fix there is the settings page. Also false when the permission is granted
+     * and the app's notifications are switched off (only Settings turns them back on).
      */
-    private fun canAskNotificationsAgain(): Boolean =
-        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-            shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+    private fun canAskNotificationsAgain(): Boolean = NotificationAsk.androidWillAsk(this, this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
