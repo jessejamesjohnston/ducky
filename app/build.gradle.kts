@@ -37,8 +37,8 @@ android {
         applicationId = "com.merrimentlabs.ducky"
         minSdk = 34
         targetSdk = 36
-        versionCode = 37
-        versionName = "0.28.1"
+        versionCode = 38
+        versionName = "0.29.0"
 
         // Diagnostic build for widget glitches (a jumping clock or uneven water on a launcher):
         // -PwidgetHeartbeat=false builds an APK whose display tick still runs (the notification
@@ -137,9 +137,11 @@ android {
 
 /**
  * Fails the build when a merged manifest requests a permission outside [allowed], and always when
- * it requests a network permission. Ducky's privacy promise is that it cannot go online, and
- * libraries can add permissions through manifest merging without any change to Ducky's own
- * manifest, so the check reads the merged manifest of each variant, which is what the APK carries.
+ * it requests a network permission other than INTERNET and ACCESS_NETWORK_STATE. Ducky goes online
+ * only for its update check (one GET to GitHub), which needs INTERNET, and its weekly job waits for
+ * a connection, which needs ACCESS_NETWORK_STATE. Libraries can add
+ * permissions through manifest merging without any change to Ducky's own manifest, so the check
+ * reads the merged manifest of each variant, which is what the APK carries.
  */
 abstract class CheckManifestPermissions : DefaultTask() {
     @get:InputFile
@@ -160,11 +162,11 @@ abstract class CheckManifestPermissions : DefaultTask() {
                 (nodes.item(it) as org.w3c.dom.Element).getAttributeNS(androidNs, "name")
             }
         }.toSortedSet()
-        val network = requested.filter { NETWORK.containsMatchIn(it) }
+        val network = requested.filter { NETWORK.containsMatchIn(it) && it !in UPDATE_CHECK }
         if (network.isNotEmpty()) {
             throw GradleException(
-                "Network permission in the merged manifest: ${network.joinToString()}. Ducky must " +
-                    "not be able to go online; remove it with tools:node=\"remove\" in " +
+                "Network permission in the merged manifest: ${network.joinToString()}. Ducky needs " +
+                    "INTERNET and ACCESS_NETWORK_STATE only, for its update check; remove it with tools:node=\"remove\" in " +
                     "app/src/main/AndroidManifest.xml (the merger report in app/build/outputs/logs " +
                     "names the library that added it)."
             )
@@ -180,6 +182,7 @@ abstract class CheckManifestPermissions : DefaultTask() {
 
     private companion object {
         val NETWORK = Regex("INTERNET|NETWORK|WIFI", RegexOption.IGNORE_CASE)
+        val UPDATE_CHECK = setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
     }
 }
 
@@ -189,7 +192,7 @@ androidComponents {
         val checkTask = tasks.register<CheckManifestPermissions>("check${cap}ManifestPermissions") {
             group = "verification"
             description = "Fails if the ${variant.name} merged manifest requests an unexpected or " +
-                "network permission."
+                "network permission beyond the update check's two."
             mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
             allowed.addAll(
                 "android.permission.USE_EXACT_ALARM",
@@ -201,6 +204,9 @@ androidComponents {
                 "android.permission.FOREGROUND_SERVICE",
                 "android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED",
                 "android.permission.RECEIVE_BOOT_COMPLETED",
+                // The update check and its weekly job's connection constraint, nothing else (see the class above).
+                "android.permission.INTERNET",
+                "android.permission.ACCESS_NETWORK_STATE",
             )
             // AndroidX core declares this app-private signature permission to protect receivers
             // registered with RECEIVER_NOT_EXPORTED on older Android versions.

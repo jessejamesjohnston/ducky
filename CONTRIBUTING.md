@@ -47,8 +47,10 @@ classes they depend on.
   shows. Nothing that draws the time can move or delay the alarm.
 - Every surface that shows a ringing alarm offers exactly Stop and +1 min, and each of them acts
   only on the ring it was drawn for.
-- Ducky requests no network permission, and the build fails if any APK would carry one
-  (`checkDebugManifestPermissions`, `checkReleaseManifestPermissions`). A change that needs the
+- Ducky's only network permissions are INTERNET, for the update check (one GET to GitHub's
+  latest-release address), and ACCESS_NETWORK_STATE, for the weekly job's connection
+  constraint, and the build fails if any APK would carry another
+  (`checkDebugManifestPermissions`, `checkReleaseManifestPermissions`). Any other use of the
   network is a change to what the app is, and to its privacy policy.
 - All user-facing text lives in `strings.xml`, in sentence case. `StringStyleTest` checks the
   rest on every build: no closing period on a single sentence, an ellipsis only on something in

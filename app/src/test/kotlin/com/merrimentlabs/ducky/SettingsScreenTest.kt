@@ -700,14 +700,14 @@ class SettingsScreenTest {
     @Test
     fun `Privacy opens the policy in the browser`() {
         show()
-        rule.onNodeWithContentDescription("Privacy, Ducky collects nothing and can't go online, opens in browser").performClick()
+        rule.onNodeWithContentDescription("Privacy, Ducky collects nothing and talks only to GitHub, when it checks for updates, opens in browser").performClick()
         val intent = shadowOf(context as Application).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals(Uri.parse("https://merrimentlabs.com/privacy/ducky"), intent.data)
     }
 
     @Test
-    fun `the maker, source code, license and releases rows open their pages in the browser`() {
+    fun `the maker, source code and license rows open their pages in the browser`() {
         show()
         val rows = listOf(
             "Merriment Labs, Made by Jesse Johnston, opens in browser" to "https://merrimentlabs.com",
@@ -715,8 +715,6 @@ class SettingsScreenTest {
                 "https://github.com/jessejamesjohnston/ducky",
             "License, Apache License 2.0, opens in browser" to
                 "https://github.com/jessejamesjohnston/ducky/blob/main/LICENSE",
-            "Releases, See the latest version on GitHub, opens in browser" to
-                "https://github.com/jessejamesjohnston/ducky/releases",
         )
         for ((row, url) in rows) {
             rule.onNodeWithContentDescription(row).performScrollTo().performClick()
@@ -731,7 +729,7 @@ class SettingsScreenTest {
         show()
         val order = listOf(
             "Merriment Labs, ", "Source code, ", "Privacy, ", "Open-source notices, ", "License, ",
-            "Releases, ", "Help, ", "Contact, ",
+            "Check for updates, ", "Help, ", "Contact, ",
         )
         val tops = order.map { label ->
             rule.onNodeWithContentDescription(label, substring = true).fetchSemanticsNode().positionInRoot.y

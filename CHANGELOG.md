@@ -4,6 +4,30 @@ All notable changes to Ducky are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Earlier versions were private test builds and were not published.
 
+## [0.29.0] - 2026-12-04
+
+### Added
+
+- Settings, About has "Check for updates" in place of the Releases row. Select the row to check
+  now; the answer appears in a bar at the bottom of the page (a newer version comes with "View
+  release", which opens its page in your browser). The switch at the end of the row turns on a
+  weekly check, off by default, which announces each new version once with a quiet notification.
+  Turning it on says why Ducky needs notifications before Android asks.
+
+### Changed
+
+- Ducky now has the internet permission, for the update check only. A check is one request to
+  GitHub for the latest release of `jessejamesjohnston/ducky`; it sends nothing about you or your
+  device, and nothing else in Ducky goes online. It also has the network-state permission, which
+  lets Android hold the weekly check until there is a connection (granted without a prompt; it
+  sends nothing). Every build still fails if any other network permission appears.
+- The weekly check runs only in the last day of each week, so the first one comes 6 to 7 days
+  after you turn it on, and it waits for a connection.
+- The message bar stays 6 seconds for a plain answer and 10 seconds with "View release" (longer
+  if you asked Android for more time to act).
+- The Privacy row reads "Ducky collects nothing and talks only to GitHub, when it checks for
+  updates".
+
 ## [0.28.1] - 2026-11-28
 
 ### Changed

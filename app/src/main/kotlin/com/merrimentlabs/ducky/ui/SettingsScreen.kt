@@ -46,7 +46,8 @@ import com.merrimentlabs.ducky.TimerStore
 
 /**
  * The settings page: the alarm card, the time buttons, style, color and About, in one centered
- * column that is width-capped on large screens.
+ * column that is width-capped on large screens. The bottom message bar (the answer of a check for
+ * updates) sits in the same column, above the navigation bar.
  */
 @Composable
 fun SettingsScreen(
@@ -63,6 +64,8 @@ fun SettingsScreen(
     val settings by TimerStore.settingsFlow(context).collectAsState(initial = null)
     val s = settings ?: return
     val style = LocalAppStyle.current
+    // The bottom message bar: the answer of a check for updates, one at a time.
+    var message by remember { mutableStateOf<BarMessage?>(null) }
 
     // A centered column, width-capped so cards don't stretch edge to edge in a wide window, with
     // the house margins (SettingsMetrics). Order matters: widthIn must cap the incoming max BEFORE
@@ -79,7 +82,8 @@ fun SettingsScreen(
                 .windowTopInset()
                 .navigationBarsPadding()
                 .verticalScroll(scrollState)
-                .padding(top = SettingsMetrics.PAGE_TOP, bottom = SettingsMetrics.PAGE_BOTTOM)
+                // While a bar shows, the page can scroll its last row clear of it.
+                .padding(top = SettingsMetrics.PAGE_TOP, bottom = if (message != null) 96.dp else SettingsMetrics.PAGE_BOTTOM)
         ) {
             if (style.bigHeader) {
                 // Seoul: a large centered header, with the content pushed down within thumb reach.
@@ -102,9 +106,18 @@ fun SettingsScreen(
                 TimeButtonsCard(s.incrementsSeconds)
                 StyleCard(selectedKey = s.styleKey)
                 ColorCard(seedArgb = s.seedColorArgb)
-                AboutCard(revealAbout, onAboutRevealed, onOpenLicenses)
+                AboutCard(revealAbout, onAboutRevealed, onOpenLicenses, onUpdateAnswer = { message = it })
             }
         }
+        MessageBar(
+            message,
+            onDismiss = { message = null },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .then(colModifier)
+                .padding(bottom = 16.dp)
+        )
     }
 }
 

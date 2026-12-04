@@ -10,11 +10,20 @@ one-person project.
 
 ## What is in scope
 
-Ducky requests no network permission of any kind and talks to no server, so its surface is small:
+Ducky's only network use is its update check: one GET to GitHub's latest-release address for
+this repository (`api.github.com/repos/jessejamesjohnston/ducky/releases/latest`), when the person
+asks or weekly once they turn that on. It sends no account or device data, follows no redirects,
+gives up on a connection or a read that stalls for 15 seconds and on an answer still arriving after
+30 seconds, reads at most 64 KB, takes only the version tag from the answer, and opens a fixed
+release page, never an address from the answer. Its network permissions are INTERNET, for that
+request, and ACCESS_NETWORK_STATE, which only lets the job scheduler hold the weekly check until a
+connection exists. Its surface is small:
 
-- Ducky's own broadcast receivers (the timer receiver and the four widget receivers) and the
-  ringing service, all declared `exported="false"`: another app should not be able to start,
-  stop or extend a timer.
+- Ducky's own broadcast receivers (the timer receiver, the four widget receivers and the update
+  schedule receiver), the ringing service and the weekly update job, all declared
+  `exported="false"` (the job also requires `BIND_JOB_SERVICE`): another app should not be able
+  to start, stop or extend a timer, or start a check.
+- The update check's handling of GitHub's answer (`update/UpdateChecker.kt`).
 - `MainActivity` and the twelve launcher aliases in front of it (one per icon color, one
   enabled at a time), which are exported because a launcher must start them: they open the
   timer screen and take no input from the intent.
@@ -30,7 +39,8 @@ Ducky requests no network permission of any kind and talks to no server, so its 
   No other library component is exported.
 - Links the app hands to other apps (Settings, About): fixed https pages and one `mailto:`
   address.
-- Backups: Android may copy the timer, the settings and the screen hints in a device backup
+- Backups: Android may copy the timer, the settings, the screen hints and the update check's
+  switch in a device backup
   (`app/src/main/res/xml/data_extraction_rules.xml`).
 
 ## Supported versions

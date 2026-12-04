@@ -17,7 +17,7 @@
   &nbsp;·&nbsp; <a href="#install">Install</a>
 </p>
 
-<p align="center"><sub>Android 14 or newer · phones, tablets and Googlebooks · no internet permission · Apache License 2.0</sub></p>
+<p align="center"><sub>Android 14 or newer · phones, tablets and Googlebooks · no accounts or tracking · Apache License 2.0</sub></p>
 
 <p align="center">
   <img src="docs/images/hero.png" width="880" alt="Ducky on three screens: a wide window with the pond on the left and the add-time buttons on the right, a phone showing 0:37 left with a yellow duck floating on the draining water, and a home screen with two of the four widgets at the size they land, 3 by 2, counting down: water tank and bubbles">
@@ -60,7 +60,7 @@ The screenshots come from release builds on the Android emulator; [tools/](tools
 
 ## Your data
 
-Ducky collects nothing. It requests no network permission of any kind (the build fails if a library tries to add one), and it has no accounts, ads, analytics or crash reporting. It keeps the running timer, your settings and three small screen hints (whether it has asked for notifications, whether you chose Not now before it did, and when you hid the full-screen alarm tip) in its private storage on your device. [How Ducky works](docs/ARCHITECTURE.md#what-ducky-keeps) lists every file. If device backup is on, Android itself may copy them to your Google account. The timer screen reads the motion sensor to tilt the water; the reading is used for drawing only and is never stored. The links in Settings, About open in your browser or mail app: on a phone, foldable or tablet as a browser tab over Ducky, and on a Chromebook or Googlebook as a normal tab in your browser. Where no browser offers in-app tabs, they open in the browser itself. Ducky itself loads nothing. The [privacy policy](https://merrimentlabs.com/privacy/ducky) has the details.
+Ducky collects nothing. It contacts one place, GitHub, and only when it checks for updates: when you select Settings, About, Check for updates, or once a week if you turned that check on. A check is one request for the latest release of this repository; it sends nothing about you or your device. Ducky's network permissions are the two that check needs: internet access, and the network-state permission, which lets Android hold the weekly check until you have a connection and sends nothing (the build fails if a library tries to add another), and it has no accounts, ads, analytics or crash reporting. It keeps the running timer, your settings, three small screen hints (whether it has asked for notifications, whether you chose Not now before it did, and when you hid the full-screen alarm tip) and the update check's two facts (whether the weekly check is on, and the last version it announced) in its private storage on your device. [How Ducky works](docs/ARCHITECTURE.md#what-ducky-keeps) lists every file. If device backup is on, Android itself may copy them to your Google account. The timer screen reads the motion sensor to tilt the water; the reading is used for drawing only and is never stored. The links in Settings, About open in your browser or mail app: on a phone, foldable or tablet as a browser tab over Ducky, and on a Chromebook or Googlebook as a normal tab in your browser. Where no browser offers in-app tabs, they open in the browser itself; Ducky loads none of those pages itself. The [privacy policy](https://merrimentlabs.com/privacy/ducky) has the details.
 
 ## Install
 
@@ -72,7 +72,7 @@ To check by hand, run `apksigner verify --print-certs ducky-<version>.apk`. It p
 
 `4f86156a55922acd9698f0467d0009dd57cd1f4e9ed14e057d2486d4e26a4de2`
 
-Each release also lists the file's SHA-256 in `SHA256SUMS`. Ducky does not check for updates itself, because it never goes online. To hear about new versions, watch this repository's releases on GitHub (Watch, Custom, Releases), or add the repository to an updater such as [Obtainium](https://github.com/ImranR98/Obtainium). Settings, About, Releases opens the releases page.
+Each release also lists the file's SHA-256 in `SHA256SUMS`. To hear about new versions, use Settings, About, Check for updates: select the row to check now, or turn on its switch for a weekly check that announces each new version once with a notification. "View release" opens the release page, and you install the new file yourself; Ducky never downloads or installs anything. You can also watch this repository's releases on GitHub (Watch, Custom, Releases), or add it to an updater such as [Obtainium](https://github.com/ImranR98/Obtainium).
 
 ## How it's built
 
@@ -124,7 +124,7 @@ Next:
 Not planned:
 
 - More than one timer at a time, a stopwatch, or recurring alarms. Ducky is a timer, not a clock app.
-- Anything that needs the internet: accounts, sync, or an update check inside the app. Ducky requests no network permission, and that is the point.
+- Accounts, sync, or anything else online. The update check is the only thing Ducky asks the internet, and it stays that way.
 
 ## Contributing
 

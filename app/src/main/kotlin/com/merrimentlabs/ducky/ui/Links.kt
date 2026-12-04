@@ -28,7 +28,7 @@ internal fun linkTargetFor(isLaptopClass: Boolean, hasCustomTabsProvider: Boolea
     if (!isLaptopClass && hasCustomTabsProvider) LinkTarget.CUSTOM_TAB else LinkTarget.BROWSER
 
 /**
- * Opens [url] the way [linkTargetFor] decides for this device. Ducky itself never goes online:
+ * Opens [url] the way [linkTargetFor] decides for this device. Ducky never loads a link itself:
  * the browser loads the page, in its own tab or in a Custom Tab over Ducky. Nothing happens when
  * no app can open the link.
  */
@@ -42,8 +42,14 @@ internal fun openLink(context: Context, url: String) {
         val tab = CustomTabsIntent.Builder().build().apply { intent.setPackage(provider) }
         if (runCatching { tab.launchUrl(context, uri) }.isSuccess) return
     }
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+    runCatching { context.startActivity(browserIntent(url)) }
 }
+
+/**
+ * The plain browser intent for [url], for where a link must be handed over as an Intent (the
+ * weekly update notification's tap) rather than opened now.
+ */
+internal fun browserIntent(url: String): Intent = Intent(Intent.ACTION_VIEW, url.toUri())
 
 /**
  * Opens a new email to [address] with [subject] in the person's mail app. With no mail app, the

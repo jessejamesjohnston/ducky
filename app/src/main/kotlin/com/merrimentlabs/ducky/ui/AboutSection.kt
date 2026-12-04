@@ -43,19 +43,20 @@ import com.merrimentlabs.ducky.R
 /**
  * The About card, last in Settings. The first block is the one every Merriment Labs app shows,
  * in the same order: the header (icon, name and version), the maker, Source code, Privacy,
- * Open-source notices, License and Releases. Rows only Ducky needs (Help, Contact) come after it,
- * then the copyright line. [revealAbout] scrolls the card into view, for the
- * return from the notices screen.
+ * Open-source notices, License, the updates row, Help and Contact, then the copyright line.
+ * [revealAbout] scrolls the card into view, for the return from the notices screen.
  *
  * Every row that leaves the app hands a link to the browser ([openLink] decides how) or the
- * mail app, so Ducky itself never goes online. Releases is how a sideloaded app learns about updates without a network
- * check of its own.
+ * mail app. The updates row is the one place Ducky itself goes online: it asks GitHub for the
+ * latest release when pressed, or weekly once its switch is on, and its answer goes to
+ * [onUpdateAnswer], for the page's message bar.
  */
 @Composable
 internal fun AboutCard(
     revealAbout: Boolean,
     onAboutRevealed: () -> Unit,
     onOpenLicenses: () -> Unit,
+    onUpdateAnswer: (BarMessage) -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptic = rememberHaptic()
@@ -120,14 +121,7 @@ internal fun AboutCard(
                 onClick = browse(R.string.license_url),
             )
             SettingsDivider()
-            SettingsActionRow(
-                title = stringResource(R.string.releases),
-                subtitle = stringResource(R.string.releases_subtitle),
-                enabled = true,
-                icon = R.drawable.ic_releases,
-                leaves = Leaves.BROWSER,
-                onClick = browse(R.string.releases_url),
-            )
+            UpdatesRow(onAnswer = onUpdateAnswer)
             SettingsDivider()
             SettingsActionRow(
                 title = stringResource(R.string.help),

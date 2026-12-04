@@ -161,6 +161,10 @@ object Palette {
                 surfaceContainerHigh = hsl(h, 0.20f * m, 0.90f),
                 surfaceContainerHighest = hsl(h, 0.17f * m, 0.83f),
                 outline = hsl(h, 0.10f * m, 0.30f),
+                // The message bar: the page's ink as its fill, the accent lightened for its action.
+                inverseSurface = Color.Black,
+                inverseOnSurface = Color.White,
+                inversePrimary = hsl(h, 0.65f, 0.72f),
             )
         }
         val onPrimary = hsl(h, 0.50f * m, 0.98f)
@@ -180,6 +184,10 @@ object Palette {
             surfaceContainerHigh = hsl(h, 0.23f * m, 0.91f),
             surfaceContainerHighest = hsl(h, 0.17f * m, 0.86f),
             outline = hsl(h, 0.07f * m, 0.66f),
+            // The message bar: the page's ink as its fill, the accent lightened for its action.
+            inverseSurface = hsl(h, 0.23f * m, 0.12f),
+            inverseOnSurface = hsl(h, 0.60f * m, 0.99f),
+            inversePrimary = hsl(h, 0.55f, 0.80f),
         )
     }
 
@@ -205,6 +213,10 @@ object Palette {
                 surfaceContainerHigh = hsl(h, 0.12f * m, 0.16f),
                 surfaceContainerHighest = hsl(h, 0.11f * m, 0.22f),
                 outline = hsl(h, 0.08f * m, 0.72f),
+                // The message bar: the page's ink as its fill, the accent darkened for its action.
+                inverseSurface = Color.White,
+                inverseOnSurface = Color.Black,
+                inversePrimary = hsl(h, 1.00f, 0.22f),
             )
         }
         return darkColorScheme(
@@ -221,6 +233,10 @@ object Palette {
             surfaceContainerHigh = hsl(h, 0.12f * m, 0.13f),
             surfaceContainerHighest = hsl(h, 0.11f * m, 0.18f),
             outline = hsl(h, 0.05f * m, 0.34f),
+            // The message bar: the page's ink as its fill, the accent darkened for its action.
+            inverseSurface = hsl(h, 0.15f * m, 0.90f),
+            inverseOnSurface = hsl(h, 0.12f * m, 0.09f),
+            inversePrimary = darkenToContrast(h, 0.95f, 0.35f, hsl(h, 0.15f * m, 0.90f), 4.5f),
         )
     }
 

@@ -8,12 +8,15 @@ correct, and why each one exists.
 ## What Ducky keeps
 
 Everything is in the app's private storage. Nothing is written anywhere else, and nothing is sent
-anywhere.
+anywhere. The one request Ducky makes is the update check (`update/`): a GET to GitHub's
+latest-release address, when the person selects Check for updates or weekly once its switch is
+on, carrying no account or device data.
 
 | File | Written by | What it holds |
 |---|---|---|
 | `files/datastore/timer.preferences_pb` | `TimerStore` (DataStore) | The running timer (end time, total, paused or ringing) and every setting |
 | `shared_prefs/ducky_ui.xml` | `NotificationAsk`, `FullScreenTip` | Three screen hints: whether the notification permission has been asked for, whether "Not now" was chosen before it was, and when the full-screen alarm tip was hidden |
+| `shared_prefs/updates.xml` | `UpdatePrefs` | Whether the weekly update check is on, and the last version it announced |
 | `files/datastore/GlanceAppWidgetManager.preferences_pb`, `files/datastore/appWidgetLayout-<id>` | Glance | Which widget types are placed, and each placed widget's layout cache |
 | `no_backup/androidx.work.workdb` | WorkManager, for Glance | Glance's widget-update jobs |
 | `files/profileInstalled`, `files/profileinstaller_*` | AndroidX profile installer | Markers for the ahead-of-time compilation profile |

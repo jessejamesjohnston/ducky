@@ -124,4 +124,19 @@ object NotificationAsk {
     fun markAsked(context: Context) {
         prefs(context).edit { putBoolean(ASKED, true) }
     }
+
+    /**
+     * Whether Android would show its notification question now: the permission is missing, and
+     * either Ducky never asked (for an alarm or for the weekly update check: one memory for both)
+     * or Android still offers to ask again ([showRationale]). False once it was refused for good.
+     */
+    fun androidWillAsk(granted: Boolean, askedBefore: Boolean, showRationale: Boolean): Boolean =
+        !granted && (!askedBefore || showRationale)
+
+    /** [androidWillAsk] for this app now; [activity] answers Android's "ask again" question. */
+    fun androidWillAsk(context: Context, activity: android.app.Activity?): Boolean = androidWillAsk(
+        granted = granted(context),
+        askedBefore = prefs(context).getBoolean(ASKED, false),
+        showRationale = activity?.shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS) == true,
+    )
 }

@@ -33,7 +33,7 @@ object OpenSourceLicenses {
             .bufferedReader().use { it.readText() }
         val apache = parseLicenses(json)[OWN_LICENSE_ID]
         // Not a Gradle dependency, so the plugin doesn't list it: the Settings symbols (help,
-        // mail, shield, document, person, code, gavel, new releases, open in new) are Material
+        // mail, shield, document, person, code, gavel, system update, close, open in new) are Material
         // Symbols drawables, and back, settings and the notification's timer are Material Icons
         // from the same repository, all Apache-2.0.
         val symbols = Library(

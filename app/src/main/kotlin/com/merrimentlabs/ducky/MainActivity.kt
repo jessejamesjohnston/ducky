@@ -3,6 +3,7 @@ package com.merrimentlabs.ducky
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import com.merrimentlabs.ducky.update.WeeklyUpdateCheck
 import com.merrimentlabs.ducky.ui.paintWindow
 import android.view.Menu
 import android.view.KeyboardShortcutInfo
@@ -119,6 +120,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TimerController.requestRearm(this)
+        // Android can drop the weekly update check's job (a force stop) while its switch says on.
+        WeeklyUpdateCheck.syncWithSwitch(applicationContext)
         enableEdgeToEdge()
         setContent {
             TimerTheme {

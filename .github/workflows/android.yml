@@ -47,7 +47,8 @@ jobs:
       # already failed the compile steps above (allWarningsAsErrors).
       - name: Lint
         run: ./gradlew --no-daemon lintDebug
-      # Ducky must request no network permission; a library can add one through manifest merging.
+      # Ducky may request INTERNET and ACCESS_NETWORK_STATE (its update check) and no other network
+      # permission; a library can add one through manifest merging.
       # The release manifest is merged without a key (the flag only lets the release variant
       # configure; nothing is signed or packaged here).
       - name: Permission check (debug and release merged manifests)

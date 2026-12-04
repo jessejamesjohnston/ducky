@@ -167,8 +167,10 @@ it at once, without printing the password.
    gh release edit vX.Y.Z --draft=false
    ```
 
-   Ducky never goes online, so it tells nobody about a release; people find it through the
-   releases page, a GitHub release watch, or an updater such as Obtainium.
+   Once the release is published, Ducky's update check finds it: Settings, About, Check for
+   updates, and the weekly check for people who turned it on. The tag must stay `vX.Y.Z` (the
+   check reads the tag of GitHub's latest release); a draft or pre-release is not "latest" and is
+   not announced.
 
 ## Testing the tag check
 
@@ -193,6 +195,6 @@ tools/test-release-tag-check.sh
 ## CI
 
 `.github/workflows/android.yml` runs the unit tests with coverage, the coverage gate, lint, a
-check that neither manifest asks for a network permission, and a debug build on every push to
+check that neither manifest asks for a network permission other than INTERNET and ACCESS_NETWORK_STATE, and a debug build on every push to
 `main` and on pull requests. It has read-only permissions, pins every action to a commit, holds
 no secrets and has no release job.
