@@ -399,6 +399,51 @@ class ControllerEdgeCasesTest {
         assertNull(shadowOf(application).nextStartedService)
     }
 
+    // Storage full when a timer nothing will ring for is found: the clear cannot be written. Thrown
+    // out of the scope that found it, that ends the process, on every launch or boot until space
+    // is freed from outside the app.
+
+    @Test
+    fun `opening the app with a long-lost deadline that cannot be cleared does not throw`() =
+        aStaleTimerThatCannotBeClearedIsLeftForLater(ringing = false) { TimerController.rearm(context) }
+
+    @Test
+    fun `a boot that finds a long-lost deadline it cannot clear does not throw`() =
+        aStaleTimerThatCannotBeClearedIsLeftForLater(ringing = false) { TimerController.rescheduleAfterBoot(context) }
+
+    @Test
+    fun `a boot that finds a long-stale ring it cannot clear does not throw`() =
+        aStaleTimerThatCannotBeClearedIsLeftForLater(ringing = true) { TimerController.rescheduleAfterBoot(context) }
+
+    @Test
+    fun `an update that finds a long-lost deadline it cannot clear does not throw`() =
+        aStaleTimerThatCannotBeClearedIsLeftForLater(ringing = false) { TimerController.onPackageReplaced(context) }
+
+    @Test
+    fun `a clock change that finds a lost deadline it cannot clear does not throw`() =
+        aStaleTimerThatCannotBeClearedIsLeftForLater(ringing = false) { TimerController.onTimeChanged(context) }
+
+    private fun aStaleTimerThatCannotBeClearedIsLeftForLater(ringing: Boolean, found: suspend () -> Unit) {
+        val longAgo = System.currentTimeMillis() - TimerController.STALE_RING_MS - 60_000L
+        runBlocking {
+            if (ringing) TimerStore.setRinging(context, longAgo) else TimerStore.setTimer(context, longAgo, 60_000L)
+        }
+        val before = state()
+        failWrites()
+
+        runBlocking { found() }
+
+        assertNull("nothing rings for it", shadowOf(application).nextStartedService)
+        assertTrue("no alarm is armed for it", fireAlarms().isEmpty())
+        assertEquals("the saved timer is as it was", before, state())
+        // Storage back: the next time it is found, it is cleared.
+        allowWrites()
+        runBlocking { found() }
+        val after = state()
+        assertFalse(after.isRinging)
+        assertEquals(0L, after.endTimeMillis)
+    }
+
     @Test
     fun `opening the app leaves a deadline that just passed to its FIRE`() {
         val end = System.currentTimeMillis() - 1_000L

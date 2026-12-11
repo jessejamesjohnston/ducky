@@ -635,7 +635,10 @@ object TimerController {
      * persisted ring is silenced too, so the ring invariant holds).
      */
     private suspend fun clearStaleLocked(context: Context, before: TimerState) {
-        TimerStore.clearTimer(context)
+        // Best-effort, like Stop and Cancel: with storage full the clear throws, and every caller
+        // runs where nothing catches it (opening the app, boot, an update, a clock change), so it
+        // would end the process each time the stale timer is found. The next one tries again.
+        persistBestEffort { TimerStore.clearTimer(context) }
         alarmManager(context).cancel(tickPendingIntent(context))
         TimerNotifications.cancelCountdown(context)
         if (before.isRinging) silenceRing(context, before.ringingSinceMillis)
