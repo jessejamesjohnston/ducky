@@ -2,6 +2,7 @@ package com.merrimentlabs.ducky
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import android.content.Context
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -69,12 +70,14 @@ class SettingsCustomColorTest {
 
     private val context: Context get() = rule.activity.applicationContext
     private val realWidgetRefresher = TimerController.widgetRefresher
+    /** Hosts the page so a test can put it through what a rotation or a window resize does. */
+    private val restoration by lazy { StateRestorationTester(rule) }
 
     @Before
     fun setUp() {
         reset()
         TimerController.widgetRefresher = {}
-        rule.setContent { TimerTheme { SettingsScreen(onBack = {}, onOpenLicenses = {}) } }
+        restoration.setContent { TimerTheme { SettingsScreen(onBack = {}, onOpenLicenses = {}) } }
         rule.customColorAwaitDrained { onNodeWithText("Custom color") }
     }
 
@@ -175,6 +178,22 @@ class SettingsCustomColorTest {
         repeat(20) { rule.pump(1); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
         assertEquals(TimerStore.DEFAULT_SEED, seed())
         rule.onNodeWithText("Custom color").assertExists()
+    }
+
+    @Test
+    fun `a rotation or window resize keeps the dialog open on the hue picked so far`() {
+        openDialog()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(120f) }
+        rule.pump(2)
+        assertEquals(120, spokenHue())
+
+        restoration.emulateSavedInstanceStateRestore()
+        rule.pump(5)
+
+        assertEquals("the dialog is still open", 1, rule.onAllNodes(hasText("Custom color") and hasAnyAncestor(isDialog())).fetchSemanticsNodes().size)
+        assertEquals("the hue is the one picked, not the saved accent's", 120, spokenHue())
+        // Nothing was stored along the way: the pick is still only a pick.
+        assertEquals(TimerStore.DEFAULT_SEED, seed())
     }
 
     @Test

@@ -26,7 +26,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,7 +60,8 @@ internal fun HueWheelDialog(
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var hue by remember { mutableFloatStateOf(Palette.hueOf(initialArgb)) }
+    // Saveable: the pick so far survives a rotation or a window resize, with the open dialog.
+    var hue by rememberSaveable { mutableFloatStateOf(Palette.hueOf(initialArgb)) }
     val preview = Palette.hsl(hue, 0.85f, 0.40f)
 
     // A Material dialog: the title, the wheel and its slider, then Cancel and Use color as text

@@ -19,7 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,7 +86,8 @@ internal fun ColorCard(seedArgb: Int) {
         // Swapping here closed the app, since its launching alias went away.
     }
 
-    var showWheel by remember { mutableStateOf(false) }
+    // Saveable, like the pick inside the dialog: a rotation or a window resize recreates the screen.
+    var showWheel by rememberSaveable { mutableStateOf(false) }
     if (showWheel) {
         HueWheelDialog(
             initialArgb = seedArgb,
