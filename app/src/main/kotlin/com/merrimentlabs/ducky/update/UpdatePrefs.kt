@@ -4,11 +4,12 @@ import android.content.Context
 import androidx.core.content.edit
 
 /**
- * The weekly update check's two facts: whether it is on (off until the person turns it on) and
- * the last version it announced, so each version is announced once. Kept in their own small
- * preferences file, apart from the timer's state. Android's device backup copies it with
- * everything else Ducky keeps (data_extraction_rules.xml); a restored "on" is scheduled again
- * the first time Ducky opens ([WeeklyUpdateCheck.syncWithSwitch]).
+ * What the weekly update check remembers: whether it is on (off until the person turns it on),
+ * the last version it announced, so each version is announced once, and whether its notification
+ * sentence still waits for an answer. Kept in their own small preferences file, apart from the
+ * timer's state. Android's device backup copies it (data_extraction_rules.xml); a restored "on"
+ * is scheduled again the first time Ducky opens ([WeeklyUpdateCheck.syncWithSwitch]), and a
+ * restored waiting sentence is only shown again.
  */
 class UpdatePrefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)

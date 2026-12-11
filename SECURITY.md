@@ -39,9 +39,9 @@ connection exists. Its surface is small:
   No other library component is exported.
 - Links the app hands to other apps (Settings, About): fixed https pages and one `mailto:`
   address.
-- Backups: Android may copy the timer, the settings, the screen hints and the update check's
-  switch in a device backup
-  (`app/src/main/res/xml/data_extraction_rules.xml`).
+- Backups: Android may copy the timer, the settings and the update check's preferences in a
+  device backup. The screen hints (what Ducky asked about notifications and how Android
+  answered) are left out (`app/src/main/res/xml/data_extraction_rules.xml`).
 
 ## Supported versions
 
