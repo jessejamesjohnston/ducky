@@ -1,5 +1,6 @@
 package com.merrimentlabs.ducky
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -40,6 +41,9 @@ object TimerMath {
      * French counts 0 as singular and would say "0 degree". English resources pick the form the
      * words need.
      */
+    // Lint warns that an app bundle split by language could leave the asked-for language's strings
+    // off the device. Ducky's only strings are the default set, which is always installed.
+    @SuppressLint("AppBundleLocaleChanges")
     private fun englishResources(context: Context): Resources {
         val us = Configuration(context.resources.configuration).apply { setLocale(Locale.US) }
         return context.createConfigurationContext(us).resources
