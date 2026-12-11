@@ -133,7 +133,7 @@ internal fun ColorCard(seedArgb: Int) {
                     .fillMaxWidth()
                     .focusRing(CircleShape, focusRingColor())
                     .clip(CircleShape)
-                    .clickable { haptic(); showWheel = true }
+                    .clickable(role = Role.Button) { haptic(); showWheel = true }
                     .padding(vertical = 6.dp)
             ) {
                 Box(

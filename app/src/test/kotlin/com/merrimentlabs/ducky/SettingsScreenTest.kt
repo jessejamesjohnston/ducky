@@ -342,6 +342,23 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `a screen reader hears each title as a heading and each row that stays in Ducky as a button`() {
+        shadowOf(AppWidgetManager.getInstance(context)).setRequestPinAppWidgetSupported(true)
+        // Seoul draws its own large page title; the other styles share the top bar's.
+        runBlocking { TimerStore.setStyle(context, "seoul") }
+        show()
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Button)
+        rule.onNode(androidx.compose.ui.test.hasText("Settings") and heading).assertExists()
+        rule.onNode(androidx.compose.ui.test.hasText("Alarm sound") and button).assertExists()
+        rule.onNode(androidx.compose.ui.test.hasText("Custom color") and button).assertExists()
+
+        rule.onNodeWithText("Add widget").performClick()
+        rule.settingsAwaitDrained { onNodeWithText("Add a widget") }
+        rule.onNode(androidx.compose.ui.test.hasText("Add a widget") and heading).assertExists()
+    }
+
+    @Test
     fun `dismissing the widget sheet pins nothing`() {
         val manager = AppWidgetManager.getInstance(context)
         shadowOf(manager).setRequestPinAppWidgetSupported(true)

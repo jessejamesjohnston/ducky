@@ -33,6 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -96,7 +99,7 @@ fun SettingsScreen(
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
-                    modifier = colModifier.padding(top = 32.dp, bottom = 48.dp)
+                    modifier = colModifier.padding(top = 32.dp, bottom = 48.dp).semantics { heading() }
                 )
             } else {
                 TopBar(title = stringResource(R.string.settings_title), onBack = onBack, modifier = colModifier)
@@ -170,7 +173,7 @@ private fun AlarmCard(s: TimerSettings, onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRing(RectangleShape, focusRingColor())
-                .clickable {
+                .clickable(role = Role.Button) {
                     val current = s.soundUri?.let(Uri::parse)
                         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                     soundPicker.launch(
