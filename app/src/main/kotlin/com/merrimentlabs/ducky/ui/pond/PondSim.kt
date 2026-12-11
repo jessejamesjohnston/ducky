@@ -62,12 +62,12 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         emptyY = height - dp(22f)
         fullY = (headerBottom - DuckPainter.TOP * duckScale + dp(14f)).coerceAtMost(emptyY - dp(48f))
     }
-    /** Readout bounds in pond coordinates (the duck swims around them); NaN = none. */
     /** The pond's own origin in root coordinates (layout writes it). */
     var originX = 0f
     var originY = 0f
     /** Left of the tappable area in pond coordinates (tap ripples land under the finger). */
     var areaLeft = 0f
+    /** Readout bounds in pond coordinates (the duck swims around them); NaN = none. */
     var readoutLeft = Float.NaN
     var readoutTop = Float.NaN
     var readoutRight = Float.NaN
@@ -443,7 +443,7 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
      * Room the duck keeps beside the readout while the water is at its height: a share of the
      * readout's height, so beside large digits it doesn't sit against the first or last one,
      * and never under 24 dp. Where the pond is too narrow for that, the slot is clamped to the
-     * pond's edge as before.
+     * pond's edge.
      */
     internal fun sideGap(): Float =
         if (readoutTop.isNaN()) dp(24f) else max(dp(24f), (readoutBottom - readoutTop) * SIDE_GAP_SHARE)
@@ -580,7 +580,7 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         // When the water drops away under it (the phone swung the other way while the duck sat by
         // the wall, where the surface moves most), it rides down with the water instead of
         // hanging in the air for a moment. Rising water and a fling upward are left to the
-        // spring, so a refill still lifts and pops it as before.
+        // spring, so a refill still lifts the duck and pops it out.
         if (!lastRest.isNaN() && rest > lastRest && duckVy > -dp(50f) && duckY < rest + dp(4f)) {
             duckY += (rest - lastRest).coerceAtMost(dp(40f))
         }

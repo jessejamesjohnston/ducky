@@ -474,7 +474,8 @@ private fun ReadoutLayer(
         // away. Weighted without fill, it gets the height the hint below leaves.
         BasicText(
             text = clock,
-            // The theme's text style (letter spacing included), as Text applied before.
+            // BasicText applies no theme on its own: merge the theme's text style (letter
+            // spacing included), as a Material Text would.
             style = LocalTextStyle.current.merge(
                 TextStyle(color = ink, fontWeight = style.clockWeight, fontFamily = style.clockFont)
             ),

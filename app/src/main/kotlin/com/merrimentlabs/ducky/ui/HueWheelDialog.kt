@@ -77,8 +77,9 @@ internal fun HueWheelDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 val ringColors = (0..12).map { Palette.hsl(it * 30f, 0.8f, 0.5f) }
-                // The title, slider and buttons need about 290 dp with the dialog margins; the wheel gets what's left, so Set
-                // stays on screen on a landscape phone (the column still scrolls as a fallback).
+                // The title, slider and buttons need about 290 dp with the dialog margins; the wheel
+                // gets what's left, so Use color stays on screen on a landscape phone (the column
+                // still scrolls as a fallback).
                 val wheel = (LocalConfiguration.current.screenHeightDp - 290).coerceIn(120, 240).dp
                 Box(
                     contentAlignment = Alignment.Center,

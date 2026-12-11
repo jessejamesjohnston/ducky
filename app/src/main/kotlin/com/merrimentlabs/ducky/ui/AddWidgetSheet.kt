@@ -54,6 +54,7 @@ private val WIDGET_CHOICES = listOf(
  * launcher's own pin dialog. Android offers apps no way to open the home screen's widget
  * picker on their own widgets, so this sheet stands in for it.
  */
+// Material 3 still marks ModalBottomSheet and its sheet state experimental, and has no stable sheet.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddWidgetSheet(onPick: (Class<*>) -> Unit, onDismiss: () -> Unit) {

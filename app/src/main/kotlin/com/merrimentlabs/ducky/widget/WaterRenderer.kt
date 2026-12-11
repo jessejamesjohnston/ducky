@@ -88,7 +88,7 @@ object WaterRenderer {
         })
 
         // Ducky floats near the RIGHT EDGE so it never sits behind the centered
-        // time text (round-2 bug: black duck over the numerals blocked reading).
+        // time text: a dark duck over the numerals makes them unreadable.
         // Duck scaled to the vessel AND capped by the width: a 20 px floor
         // against a 24 %-of-width ceiling inverted below 84 px wide and
         // coerceIn threw (compact boxes at mdpi/hdpi: every running tick).
@@ -99,8 +99,8 @@ object WaterRenderer {
             duck.setTint(duckColor)
             val cx = (w * 0.90f).toInt()
             val duckWaterY = surfaceY + amp * sin(phase + 0.90f * 2f * Math.PI.toFloat())
-            // Clamp inside the canvas: at high water the raw position floated
-            // the duck above the top edge (round-1 bug: cropped duck).
+            // Clamp inside the canvas: at high water the raw position floats
+            // the duck above the top edge, which crops it.
             val top = (duckWaterY - size * 0.68f)
                 .coerceIn(2f, (h - size - 2).toFloat().coerceAtLeast(2f))
                 .toInt()
