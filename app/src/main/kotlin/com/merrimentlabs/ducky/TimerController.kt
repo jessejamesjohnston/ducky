@@ -373,8 +373,10 @@ object TimerController {
             // On unless the APK was built with -PwidgetHeartbeat=false (app/build.gradle.kts).
             if (BuildConfig.WIDGET_HEARTBEAT) {
                 // A fresh display timestamp forces a new Glance snapshot even
-                // though the timer deadline itself has not changed.
-                TimerStore.touch(context, now)
+                // though the timer deadline itself has not changed. Best-effort: a write
+                // that fails (storage full) costs one widget step, and thrown from here it
+                // would end the process on every tick of a running timer.
+                persistBestEffort { TimerStore.touch(context, now) }
                 refreshWidget(context)
             }
             if (now - lastCountdownPostMs >= COUNTDOWN_REPOST_MS) {

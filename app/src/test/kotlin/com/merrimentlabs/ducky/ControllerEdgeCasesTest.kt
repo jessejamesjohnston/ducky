@@ -239,6 +239,24 @@ class ControllerEdgeCasesTest {
     }
 
     @Test
+    fun `a display tick whose timestamp cannot be written still redraws and keeps its chain`() {
+        val end = System.currentTimeMillis() + 900_000L
+        runBlocking { TimerStore.setTimer(context, end, 900_000L) }
+        val rendersBefore = renders
+        failWrites()
+        val before = System.currentTimeMillis()
+
+        // Thrown out of the receiver's coroutine, this would end the process on every tick.
+        runBlocking { TimerController.onTick(context) }
+
+        val ticks = shadowOf(alarmManager).scheduledAlarms.filter { it.getType() == AlarmManager.RTC }
+        // total/90 = 10 s, inside the 3..15 s clamp.
+        assertTrue("the next tick is armed", ticks.single().triggerAtMs >= before + 10_000L)
+        awaitTrue { renders > rendersBefore }
+        assertEquals("the deadline is untouched", end, state().endTimeMillis)
+    }
+
+    @Test
     fun `a FIRE whose ring cannot be written arms a retry instead of going silent`() {
         runBlocking { TimerStore.setTimer(context, System.currentTimeMillis() - 1L, 60_000L) }
         failWrites()
