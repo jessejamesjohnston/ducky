@@ -61,7 +61,7 @@ fun SettingsScreen(
     onAboutRevealed: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val settings by TimerStore.settingsFlow(context).collectAsState(initial = null)
+    val settings by remember(context) { TimerStore.settingsFlow(context) }.collectAsState(initial = null)
     val s = settings ?: return
     val style = LocalAppStyle.current
     // The bottom message bar: the answer of a check for updates, one at a time.
@@ -134,7 +134,7 @@ private fun AlarmCard(s: TimerSettings, onBack: () -> Unit) {
     val haptic = rememberHaptic()
     val systemDefault = stringResource(R.string.system_default)
     // "Test alarm" only from idle: it must never displace a live timer.
-    val timerState by TimerStore.stateFlow(context).collectAsState(initial = null)
+    val timerState by remember(context) { TimerStore.stateFlow(context) }.collectAsState(initial = null)
     // A deadline already behind the clock with no ring is shown as idle everywhere, so it counts
     // as idle here too (TimerController.testAlarm applies the same rule).
     val timerIdle = timerState?.let {

@@ -87,8 +87,10 @@ internal fun TimerScreen(
     val context = LocalContext.current
     val view = LocalView.current
     val style = LocalAppStyle.current
-    val state by TimerStore.stateFlow(context).collectAsState(initial = null)
-    val settings by TimerStore.settingsFlow(context).collectAsState(initial = null)
+    // Remembered: this screen recomposes four times a second while a timer runs, and a flow built
+    // anew each time would cancel and restart its collection on every pass.
+    val state by remember(context) { TimerStore.stateFlow(context) }.collectAsState(initial = null)
+    val settings by remember(context) { TimerStore.settingsFlow(context) }.collectAsState(initial = null)
 
     // Display tick only: AlarmManager owns firing, DataStore owns end time.
     // Runs only while a deadline is set: paused / idle / ringing screens have

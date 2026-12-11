@@ -299,7 +299,7 @@ object Palette {
 @Composable
 fun TimerTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val settings by TimerStore.settingsFlow(context).collectAsState(initial = null)
+    val settings by remember(context) { TimerStore.settingsFlow(context) }.collectAsState(initial = null)
     val style = AppStyle.fromKey(settings?.styleKey)
     val seed = settings?.seedColorArgb ?: TimerStore.DEFAULT_SEED
     val hc = settings?.highContrast ?: false

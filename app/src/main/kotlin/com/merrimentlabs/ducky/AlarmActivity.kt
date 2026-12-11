@@ -77,7 +77,7 @@ class AlarmActivity : ComponentActivity() {
 private fun AlarmScreen(onStopped: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
-    val state by TimerStore.stateFlow(context).collectAsState(initial = null)
+    val state by remember(context) { TimerStore.stateFlow(context) }.collectAsState(initial = null)
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
