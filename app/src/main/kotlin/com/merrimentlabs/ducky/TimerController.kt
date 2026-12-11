@@ -218,10 +218,9 @@ object TimerController {
      * removes the alarm but keeps the FIRE PendingIntent, and the next launch gets no
      * BOOT_COMPLETED (Android 15+ sends one, so the boot path runs there; measured on an API 34
      * emulator). Without this, a running timer counted down to a deadline that never
-     * rang, a passed one sat behind an idle-looking screen until a clock change (TIME_SET
-     * trusts the surviving PendingIntent) rang it by surprise, and a ring cut off by the
-     * force-stop showed its Stop over silence. A running timer is re-armed (the same PendingIntent
-     * replaces itself); a deadline its FIRE missed and a ring nothing is playing get the boot rule.
+     * rang, and a passed one sat behind an idle-looking screen until a clock change (TIME_SET
+     * trusts the surviving PendingIntent) rang it by surprise. A running timer is re-armed (the
+     * same PendingIntent replaces itself); a deadline its FIRE missed gets the boot rule.
      */
     fun requestRearm(context: Context) {
         val app = context.applicationContext
@@ -233,19 +232,6 @@ object TimerController {
         val now = System.currentTimeMillis()
         when {
             state.isRunning(now) -> scheduleAlarm(context, state.endTimeMillis)
-            // A saved ring that nothing in this process is playing or has silenced: the process
-            // died in the middle of it. The boot rule, but on the ring's own session, so a Stop
-            // already drawn on a widget still reaches it.
-            state.isRinging -> if (!AlarmRingService.running && state.ringingSinceMillis != silencedSession) {
-                if (now - state.ringingSinceMillis <= STALE_RING_MS) {
-                    withFireRetry(context, now) { AlarmRingService.start(context, session = state.ringingSinceMillis) }
-                } else {
-                    // Best-effort: with storage full the clear throws, and thrown from here it
-                    // would end the process every time the app opens. The next opening tries again.
-                    persistBestEffort { clearStaleLocked(context, state) }
-                }
-                refreshWidget(context)
-            }
             // Passed by more than a FIRE (or its retry) takes: that alarm is gone.
             !state.isPaused && !state.isRinging && state.endTimeMillis > 0 &&
                 now - state.endTimeMillis > LOST_FIRE_GRACE_MS -> {
@@ -566,19 +552,12 @@ object TimerController {
     }
 
     /**
-     * The ring this process last silenced. Its saved state can outlive it (a Stop or Cancel whose
-     * clear could not be written), and opening the app must not start that ring again ([rearm]).
-     */
-    @Volatile private var silencedSession = 0L
-
-    /**
      * Dismiss the alarm card, stop the ring service, and retire the ring's
      * two action PendingIntents. Shared by every stop path. The
      * PendingIntents are per-session (data URI), so without the cancel each
      * ring left a pair registered in the system until reboot.
      */
     private fun silenceRing(context: Context, session: Long) {
-        silencedSession = session
         TimerNotifications.dismissAlarm(context)
         context.stopService(Intent(context, AlarmRingService::class.java))
         for (action in listOf(ACTION_STOP_RING, ACTION_EXTEND_RING)) {

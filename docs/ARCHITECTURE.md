@@ -76,9 +76,7 @@ that happens:
   fires at 12:10 on the new clock). Paused and ringing timers are left alone.
 - **Opening the timer screen** re-arms a running timer. On Android 14 a force-stop removes the
   alarm but keeps its PendingIntent, and the next launch gets no `BOOT_COMPLETED`, so "the
-  PendingIntent exists" does not prove the alarm is armed there. For the same reason a ring that
-  a force-stop cut off is picked up here: started again on its own session if it is less than an
-  hour old, cleared otherwise.
+  PendingIntent exists" does not prove the alarm is armed there.
 
 ## Widgets
 
