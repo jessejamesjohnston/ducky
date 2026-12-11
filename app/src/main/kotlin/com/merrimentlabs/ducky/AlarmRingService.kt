@@ -182,13 +182,16 @@ class AlarmRingService : Service() {
             return
         }
         val uri = candidates[index]
+        // A log is public once someone attaches it to an issue, and a sound picked from the device
+        // is an address that can carry a file's name: say which candidate failed and the kind of
+        // failure, never the address or an exception's message (which can repeat it).
         val next = { reason: String ->
-            Log.w(TAG, "alarm sound $uri failed ($reason); falling back")
+            Log.w(TAG, "alarm sound ${index + 1} of ${candidates.size} failed ($reason); falling back")
             tryStartSound(candidates, index + 1)
         }
         // Construction and start() can throw too; every failure steps down the same chain.
         val created = runCatching { playerFactory() }.getOrElse {
-            next(it.toString())
+            next(it.javaClass.simpleName)
             return
         }
         player = created
@@ -212,7 +215,7 @@ class AlarmRingService : Service() {
                         runCatching { it.start() }
                             // Playing audio holds the device awake from here on.
                             .onSuccess { releaseStartWakeLock() }
-                            .onFailure { e -> next("start: $e") }
+                            .onFailure { e -> next("start: ${e.javaClass.simpleName}") }
                     }
                 }
                 prepareAsync()
@@ -223,7 +226,7 @@ class AlarmRingService : Service() {
                 delay(PREPARE_TIMEOUT_MS)
                 if (player === created && !prepared) next("no answer in $PREPARE_TIMEOUT_MS ms")
             }
-        }.onFailure { next(it.toString()) }
+        }.onFailure { next(it.javaClass.simpleName) }
     }
 
     private var focusRequest: AudioFocusRequest? = null

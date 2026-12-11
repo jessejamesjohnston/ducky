@@ -105,6 +105,22 @@ class AlarmRingServiceTest {
     }
 
     @Test
+    fun `a sound that cannot play is logged without its address`() {
+        // A sound picked from the device is a content address that can carry a file's name.
+        val marker = "holiday-recording-424242"
+        val picked = Uri.parse("content://media/external/audio/media/$marker")
+        runBlocking { TimerStore.setSoundUri(context, picked.toString()) }
+        // The platform's own failure names the address too.
+        ShadowMediaPlayer.addException(DataSource.toDataSource(context, picked), java.io.IOException("Failed to open $picked"))
+        org.robolectric.shadows.ShadowLog.clear()
+        startRinging()
+
+        val lines = org.robolectric.shadows.ShadowLog.getLogs().map { "${it.tag} ${it.msg} ${it.throwable}" }
+        assertTrue("the fallback is logged", lines.any { "AlarmRingService" in it && "falling back" in it })
+        assertEquals("log lines that carry the address", emptyList<String>(), lines.filter { marker in it })
+    }
+
+    @Test
     fun `a wake lock covers the ring from its start until the sound plays`() {
         // Preparation never completes on its own here, so "still preparing" is observable.
         ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(context, defaultAlarm), MediaInfo(1_000, -1))
