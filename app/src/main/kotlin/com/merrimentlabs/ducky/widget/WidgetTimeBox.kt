@@ -331,6 +331,8 @@ internal fun TimeDisplay(
             setChronometer(R.id.widget_chrono, SystemClock.elapsedRealtime(), null, false)
             val seconds =
                 if (mode == DisplayMode.PAUSED) TimerMath.wholeSecondsLeft(state.pausedRemainingMillis) else 0L
+            // Android's own formatter, in the device's digits, on purpose: the ticking clock is
+            // a Chronometer the launcher draws with it, and the stopped clock must read the same.
             val frozen = DateUtils.formatElapsedTime(seconds)
             setTextViewText(R.id.widget_chrono, frozen)
             setTextViewText(R.id.widget_clock_frozen, frozen)

@@ -12,6 +12,38 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class TimerMathTest {
 
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    /** Runs [block] as a device set to [tag] would: the default locale and the resources both follow it. */
+    private fun inLocale(tag: String, block: (Context) -> Unit) {
+        val locale = java.util.Locale.forLanguageTag(tag)
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(locale)
+        try {
+            val config = android.content.res.Configuration(context.resources.configuration).apply { setLocale(locale) }
+            block(context.createConfigurationContext(config))
+        } finally {
+            java.util.Locale.setDefault(before)
+        }
+    }
+
+    @Test
+    fun `Ducky's words are English only, so its digits stay English in a locale that has its own`() {
+        // Arabic (Egypt) and Persian each write numbers with their own digits.
+        for (tag in listOf("ar-EG", "fa")) inLocale(tag) { c ->
+            assertEquals("the locale under test has its own digits", false, "%d".format(5) == "5")
+            assertEquals(tag, "2:30", TimerMath.formatClock(150_000L))
+            assertEquals(tag, "1:02:05", TimerMath.formatClock(3_725_000L))
+            assertEquals(tag, "30s", TimerMath.formatIncrement(c, 30))
+            assertEquals(tag, "5m", TimerMath.formatIncrement(c, 300))
+            assertEquals(tag, "1m 30s", TimerMath.formatIncrement(c, 90))
+            assertEquals(tag, "+30s", TimerMath.formatAddIncrement(c, 30))
+            assertEquals(tag, "1 hour 2 minutes 5 seconds", TimerMath.speakDuration(c, 3_725L))
+            assertEquals(tag, "2 minutes 30 seconds", TimerMath.speakClock(c, 149_400L))
+            assertEquals(tag, "about 10 minutes", TimerMath.speakApproxLeft(c, 620_000L))
+        }
+    }
+
     @Test
     fun `tap while idle starts timer from now`() {
         assertEquals(1_030_000L, TimerMath.newEndTime(1_000_000L, 0L, 30_000L))

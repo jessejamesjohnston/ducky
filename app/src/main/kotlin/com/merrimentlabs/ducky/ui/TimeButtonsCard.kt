@@ -39,7 +39,7 @@ internal fun TimeButtonsCard(incrementsSeconds: List<Int>) {
             incrementsSeconds.forEachIndexed { index, seconds ->
                 if (index > 0) SettingsDivider()
                 IncrementRow(
-                    label = stringResource(R.string.button_n, index + 1),
+                    label = TimerMath.english(stringResource(R.string.button_n), index + 1),
                     seconds = seconds,
                     onStep = { up ->
                         haptic()

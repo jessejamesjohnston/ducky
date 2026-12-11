@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.merrimentlabs.ducky.R
+import com.merrimentlabs.ducky.TimerMath
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -125,7 +126,7 @@ internal fun HueWheelDialog(
                 // for TalkBack / switch access / keyboard: focusable, adjustable,
                 // and it reads the hue in degrees. Both move the same state.
                 val hueLabel = stringResource(R.string.a11y_hue)
-                val hueState = pluralStringResource(R.plurals.a11y_hue_degrees, hue.roundToInt(), hue.roundToInt())
+                val hueState = TimerMath.english(pluralStringResource(R.plurals.a11y_hue_degrees, hue.roundToInt()), hue.roundToInt())
                 Slider(
                     value = hue,
                     onValueChange = { hue = it },

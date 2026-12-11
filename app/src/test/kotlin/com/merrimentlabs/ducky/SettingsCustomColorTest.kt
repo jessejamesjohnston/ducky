@@ -168,6 +168,15 @@ class SettingsCustomColorTest {
     }
 
     @Test
+    @Config(qualifiers = "fa-w360dp-h2200dp")
+    fun `the hue is spoken in English digits in a locale that has its own`() {
+        openDialog()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(120f) }
+        rule.pump(2)
+        assertEquals("120 degrees", slider.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+    }
+
+    @Test
     fun `Cancel closes the dialog and keeps the accent`() {
         openDialog()
         slider.performSemanticsAction(SemanticsActions.SetProgress) { it(300f) }

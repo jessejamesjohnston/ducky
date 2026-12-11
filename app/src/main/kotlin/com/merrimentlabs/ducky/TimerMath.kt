@@ -1,6 +1,7 @@
 package com.merrimentlabs.ducky
 
 import android.content.Context
+import java.util.Locale
 
 /**
  * Pure timer arithmetic. Additive kitchen-timer semantics:
@@ -21,13 +22,21 @@ object TimerMath {
      */
     fun wholeSecondsLeft(millis: Long): Long = (millis.coerceAtLeast(0) + 999) / 1000
 
+    /**
+     * [String.format] with English digits. Ducky's words are English only, so its numbers are
+     * too: formatted in the device's locale (what String.format, Context.getString and the plural
+     * getters do with their arguments), a locale with its own digits would write them into
+     * English text. Every number Ducky formats itself goes through here.
+     */
+    fun english(pattern: String, vararg args: Any): String = String.format(Locale.US, pattern, *args)
+
     /** "2:30", "12:00", "1:02:05": for the widget/app countdown. */
     fun formatClock(millis: Long): String {
         val totalSec = wholeSecondsLeft(millis)
         val h = totalSec / 3600
         val m = (totalSec % 3600) / 60
         val s = totalSec % 60
-        return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+        return if (h > 0) english("%d:%02d:%02d", h, m, s) else english("%d:%02d", m, s)
     }
 
     /** "30s", "1m", "5m", "1m 30s": for increment button labels. */
@@ -35,9 +44,9 @@ object TimerMath {
         val m = seconds / 60
         val s = seconds % 60
         return when {
-            m == 0 -> context.getString(R.string.increment_seconds, s)
-            s == 0 -> context.getString(R.string.increment_minutes, m)
-            else -> context.getString(R.string.increment_minutes_seconds, m, s)
+            m == 0 -> english(context.getString(R.string.increment_seconds), s)
+            s == 0 -> english(context.getString(R.string.increment_minutes), m)
+            else -> english(context.getString(R.string.increment_minutes_seconds), m, s)
         }
     }
 
@@ -53,9 +62,9 @@ object TimerMath {
         val m = ((totalSeconds % 3600) / 60).toInt()
         val s = (totalSeconds % 60).toInt()
         val parts = mutableListOf<String>()
-        if (h > 0) parts += res.getQuantityString(R.plurals.duration_hours, h, h)
-        if (m > 0) parts += res.getQuantityString(R.plurals.duration_minutes, m, m)
-        if (s > 0) parts += res.getQuantityString(R.plurals.duration_seconds, s, s)
+        if (h > 0) parts += english(res.getQuantityString(R.plurals.duration_hours, h), h)
+        if (m > 0) parts += english(res.getQuantityString(R.plurals.duration_minutes, m), m)
+        if (s > 0) parts += english(res.getQuantityString(R.plurals.duration_seconds, s), s)
         return parts.joinToString(" ")
     }
 

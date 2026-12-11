@@ -359,6 +359,15 @@ class SettingsScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "fa-w360dp-h2200dp")
+    fun `the numbers on the page stay in English digits in a locale that has its own`() {
+        show()
+        for (label in listOf("Button 1", "Button 2", "Button 3", "30s", "1m", "5m")) {
+            rule.onNodeWithText(label).assertExists()
+        }
+    }
+
+    @Test
     fun `dismissing the widget sheet pins nothing`() {
         val manager = AppWidgetManager.getInstance(context)
         shadowOf(manager).setRequestPinAppWidgetSupported(true)

@@ -277,6 +277,26 @@ class WidgetRenderTest {
     }
 
     @Test
+    @Config(qualifiers = "fa")
+    fun `in a locale with its own digits the buttons stay English and the stopped clock matches the ticking one`() {
+        for (widget in looks) {
+            val tag = widget.javaClass.simpleName
+            val r = render(widget, 200, 140, state("paused", pausedLeft = 90_000L))
+            assertTrue("$tag buttons ${r.texts}", r.texts.containsAll(listOf("+30s", "+1m", "+5m")))
+            assertEquals(tag, "Timer paused, 1 minute 30 seconds left. Opens Ducky.", r.timeBox)
+            // The ticking clock is a Chronometer the launcher draws in the device's digits, and
+            // Ducky cannot choose them. The stopped clock must read the same, or the digits
+            // would change shape on Pause.
+            val ticking = Chronometer(context).apply {
+                isCountDown = true
+                base = android.os.SystemClock.elapsedRealtime() + 90_000L
+            }.text.toString()
+            val stopped = r.views.single { it.id == R.id.widget_clock_frozen } as TextView
+            assertEquals(tag, ticking, stopped.text.toString())
+        }
+    }
+
+    @Test
     fun `a paused widget speaks the same whole seconds it shows`() {
         val clockText = Regex("\\d\\d:\\d\\d")
         for (left in listOf(1L, 999L, 1_000L, 1_001L, 59_001L, 288_000L, 288_001L, 288_300L, 288_999L, 3_540_500L)) {
