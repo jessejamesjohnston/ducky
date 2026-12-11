@@ -37,7 +37,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -127,7 +127,7 @@ internal fun HueWheelDialog(
                 // for TalkBack / switch access / keyboard: focusable, adjustable,
                 // and it reads the hue in degrees. Both move the same state.
                 val hueLabel = stringResource(R.string.a11y_hue)
-                val hueState = TimerMath.english(pluralStringResource(R.plurals.a11y_hue_degrees, hue.roundToInt()), hue.roundToInt())
+                val hueState = TimerMath.englishPlural(LocalContext.current, R.plurals.a11y_hue_degrees, hue.roundToInt())
                 Slider(
                     value = hue,
                     onValueChange = { hue = it },

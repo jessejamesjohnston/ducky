@@ -176,6 +176,40 @@ class SettingsCustomColorTest {
         assertEquals("120 degrees", slider.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
     }
 
+    // The hue's plural form follows English rules, like its words, whatever the device's locale.
+
+    /** What the slider tells a screen reader once it is moved to [hue]. */
+    private fun spokenAt(hue: Float): String? {
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(hue) }
+        rule.pump(2)
+        return slider.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h2200dp")
+    fun `the hue is plural at 21 and 31 where the device's language counts them like 1`() {
+        openDialog()
+        assertEquals("21 degrees", spokenAt(21f))
+        assertEquals("31 degrees", spokenAt(31f))
+        assertEquals("1 degree", spokenAt(1f))
+    }
+
+    @Test
+    @Config(qualifiers = "ja-w360dp-h2200dp")
+    fun `the hue is singular at 1 where the device's language has no singular`() {
+        openDialog()
+        assertEquals("1 degree", spokenAt(1f))
+        assertEquals("2 degrees", spokenAt(2f))
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w360dp-h2200dp")
+    fun `the hue is plural at 0 where the device's language counts 0 as singular`() {
+        openDialog()
+        assertEquals("0 degrees", spokenAt(0f))
+        assertEquals("1 degree", spokenAt(1f))
+    }
+
     @Test
     fun `Cancel closes the dialog and keeps the accent`() {
         openDialog()

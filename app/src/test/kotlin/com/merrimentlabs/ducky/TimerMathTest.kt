@@ -45,6 +45,29 @@ class TimerMathTest {
     }
 
     @Test
+    fun `spoken durations take the English plural form whatever the device's locale`() {
+        // Russian counts 21 and 31 the way it counts 1.
+        inLocale("ru") { c ->
+            assertEquals("21 hours 21 minutes 21 seconds", TimerMath.speakDuration(c, 21 * 3_600L + 21 * 60L + 21L))
+            assertEquals("31 hours 31 minutes 31 seconds", TimerMath.speakDuration(c, 31 * 3_600L + 31 * 60L + 31L))
+            assertEquals("1 hour 1 minute 1 second", TimerMath.speakDuration(c, 3_661L))
+            assertEquals("about 21 minutes", TimerMath.speakApproxLeft(c, 21 * 60_000L))
+        }
+        // Japanese has no singular form.
+        inLocale("ja") { c ->
+            assertEquals("1 hour 1 minute 1 second", TimerMath.speakDuration(c, 3_661L))
+            assertEquals("2 hours 2 minutes 2 seconds", TimerMath.speakDuration(c, 7_322L))
+            assertEquals("1 second", TimerMath.speakClock(c, 400L))
+        }
+        // French counts 0 as singular. A duration leaves its zero parts out, so 0 is its own string.
+        inLocale("fr") { c ->
+            assertEquals("0 seconds", TimerMath.speakDuration(c, 0L))
+            assertEquals("1 hour 1 minute 1 second", TimerMath.speakDuration(c, 3_661L))
+            assertEquals("2 hours 2 minutes 2 seconds", TimerMath.speakDuration(c, 7_322L))
+        }
+    }
+
+    @Test
     fun `tap while idle starts timer from now`() {
         assertEquals(1_030_000L, TimerMath.newEndTime(1_000_000L, 0L, 30_000L))
     }

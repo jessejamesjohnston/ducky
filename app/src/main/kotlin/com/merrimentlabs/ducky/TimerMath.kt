@@ -1,6 +1,9 @@
 package com.merrimentlabs.ducky
 
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
+import androidx.annotation.PluralsRes
 import java.util.Locale
 
 /**
@@ -30,6 +33,22 @@ object TimerMath {
      */
     fun english(pattern: String, vararg args: Any): String = String.format(Locale.US, pattern, *args)
 
+    /**
+     * [context]'s resources, set to English, for reading a plural. Android picks a plural's form
+     * by the device's language, and Ducky's words are English whatever that is: Russian counts 21
+     * like 1 and would say "1 minute" for it, Japanese has no singular and would say "1 minutes",
+     * French counts 0 as singular and would say "0 degree". English resources pick the form the
+     * words need.
+     */
+    private fun englishResources(context: Context): Resources {
+        val us = Configuration(context.resources.configuration).apply { setLocale(Locale.US) }
+        return context.createConfigurationContext(us).resources
+    }
+
+    /** The plural [id] for [n], its form and its digits both English. */
+    fun englishPlural(context: Context, @PluralsRes id: Int, n: Int): String =
+        english(englishResources(context).getQuantityString(id, n), n)
+
     /** "2:30", "12:00", "1:02:05": for the widget/app countdown. */
     fun formatClock(millis: Long): String {
         val totalSec = wholeSecondsLeft(millis)
@@ -57,7 +76,7 @@ object TimerMath {
     /** "30 seconds", "1 minute 30 seconds": localized, for screen readers. */
     fun speakDuration(context: Context, totalSeconds: Long): String {
         if (totalSeconds <= 0) return context.getString(R.string.a11y_zero_seconds)
-        val res = context.resources
+        val res = englishResources(context)
         val h = (totalSeconds / 3600).toInt()
         val m = ((totalSeconds % 3600) / 60).toInt()
         val s = (totalSeconds % 60).toInt()
