@@ -73,7 +73,7 @@ object TimerMath {
     fun formatAddIncrement(context: Context, seconds: Int): String =
         context.getString(R.string.increment_add, formatIncrement(context, seconds))
 
-    /** "30 seconds", "1 minute 30 seconds": localized, for screen readers. */
+    /** "30 seconds", "1 minute 30 seconds": the spoken form, in English, for screen readers. */
     fun speakDuration(context: Context, totalSeconds: Long): String {
         if (totalSeconds <= 0) return context.getString(R.string.a11y_zero_seconds)
         val res = englishResources(context)
