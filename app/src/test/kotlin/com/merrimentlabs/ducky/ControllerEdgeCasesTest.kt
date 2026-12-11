@@ -407,6 +407,84 @@ class ControllerEdgeCasesTest {
         assertEquals(end, state().endTimeMillis)
     }
 
+    // The same force-stop in the middle of a ring: the ring is saved, nothing plays it, and on
+    // Android 14 no boot broadcast follows the relaunch to pick it up.
+
+    @Test
+    @Config(sdk = [34])
+    fun `opening the app on Android 14 starts a saved ring nothing is playing, on its own session`() {
+        val session = System.currentTimeMillis() - 60_000L
+        val rendersBefore = renders
+        runBlocking { TimerStore.setRinging(context, session); TimerController.rearm(context) }
+        val started = shadowOf(application).nextStartedService
+        assertEquals(AlarmRingService::class.java.name, started?.component?.className)
+        assertEquals("a Stop already on a widget still reaches it",
+            session, started!!.getLongExtra(TimerController.EXTRA_RING_SESSION, 0L))
+        assertEquals(session, state().ringingSinceMillis)
+        awaitTrue { renders > rendersBefore }
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun `opening the app on Android 14 clears a saved ring older than the stale window`() {
+        runBlocking {
+            TimerStore.setRinging(context, System.currentTimeMillis() - TimerController.STALE_RING_MS - 60_000L)
+            TimerController.rearm(context)
+        }
+        assertFalse(state().isRinging)
+        assertNull(shadowOf(application).nextStartedService)
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun `opening the app on Android 14 arms a retry when the saved ring's service refuses to start`() {
+        val session = System.currentTimeMillis() - 60_000L
+        runBlocking { TimerStore.setRinging(context, session) }
+        val refusing = object : ContextWrapper(context) {
+            override fun startForegroundService(service: Intent?): ComponentName? =
+                throw IllegalStateException("not allowed to start a foreground service")
+        }
+        val before = System.currentTimeMillis()
+        runBlocking { TimerController.rearm(refusing) }
+        assertNotNull(fireAlarms().singleOrNull { it.triggerAtMs >= before + 5_000L })
+        assertEquals(session, state().ringingSinceMillis)
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun `opening the app during a ring that is playing changes nothing`() {
+        val session = ringNow()
+        AlarmRingService.running = true
+        try {
+            runBlocking { TimerController.rearm(context) }
+        } finally {
+            AlarmRingService.running = false
+        }
+        assertNull(shadowOf(application).nextStartedService)
+        assertEquals(session, state().ringingSinceMillis)
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun `opening the app does not ring again a ring that Stop silenced but could not clear`() =
+        aSilencedRingStaysSilent { session -> TimerController.stopRinging(context, session) }
+
+    @Test
+    @Config(sdk = [34])
+    fun `opening the app does not ring again a ring that Cancel silenced but could not clear`() =
+        aSilencedRingStaysSilent { TimerController.cancel(context) }
+
+    private fun aSilencedRingStaysSilent(silence: suspend (Long) -> Unit) {
+        val session = ringNow()
+        failWrites()
+        runBlocking { silence(session) }
+        assertTrue(ringServiceStopped())
+        assertTrue("the saved ring outlived its Stop", state().isRinging)
+
+        runBlocking { TimerController.rearm(context) }
+        assertNull("the person stopped this ring", shadowOf(application).nextStartedService)
+    }
+
     @Test
     fun `re-arming leaves idle, paused and passed timers without an alarm`() {
         runBlocking { TimerController.rearm(context) }
