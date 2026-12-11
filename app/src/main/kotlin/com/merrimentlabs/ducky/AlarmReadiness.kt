@@ -92,7 +92,8 @@ object FullScreenTip {
  * set that could ring. Remembered in a small preferences file, apart from the timer's state.
  */
 object NotificationAsk {
-    private const val PREFS = "ducky_ui"
+    /** The preferences file the flags live in; data_extraction_rules.xml keeps it out of backups by this name. */
+    internal const val PREFS = "ducky_ui"
     private const val ASKED = "notifications_asked"
     private const val DEFERRED = "notifications_deferred"
     /** Refused for good, as recorded from Android's answer to Ducky's own question ([refusedForGood]). */

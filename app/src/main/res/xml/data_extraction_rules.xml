@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What Android may copy in a device backup or a transfer to a new phone: everything Ducky keeps
-     (the running timer and the settings in DataStore, the screen hints in the ducky_ui
-     preferences file, the update check's switch and last announced version in the updates
-     preferences file, and Glance's widget files), which is also Android's default. WorkManager's
-     database sits in no_backup/ and is never copied. docs/ARCHITECTURE.md lists every file.
-     Listing the rules here makes the choice explicit. Ducky never reads or sends a backup itself. -->
+<!-- What Android may copy in a device backup or a transfer to a new phone: the running timer and
+     the settings in DataStore, the update check's preferences file, and Glance's widget files.
+     The ducky_ui preferences file stays behind in both: it records whether Ducky has asked for
+     the notification permission and how Android answered, which is true of one device only. A
+     restored install that carried it would skip the reason and the question, or send the person
+     to Settings for a refusal the new device never saw. The full-screen alarm tip's "Not now"
+     sits in the same file, so the tip is offered again there too. WorkManager's database sits in
+     no_backup/ and is never copied. docs/ARCHITECTURE.md lists every file. Ducky never reads or
+     sends a backup itself. -->
 <data-extraction-rules>
-    <cloud-backup />
-    <device-transfer />
+    <cloud-backup>
+        <exclude domain="sharedpref" path="ducky_ui.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="ducky_ui.xml" />
+    </device-transfer>
 </data-extraction-rules>

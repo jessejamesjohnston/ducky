@@ -578,13 +578,42 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `Settings says what Android's backup copies, and the rules file copies everything`() {
+    fun `Settings says what Android's backup copies, and the rules file leaves out only the notification-ask flags`() {
         show()
         rule.onNodeWithText("If device backup is on, Android copies your settings and the running timer to your Google account")
             .performScrollTo().assertIsDisplayed()
-        val rules = listOf(java.io.File("src/main/res/xml/data_extraction_rules.xml"), java.io.File("app/src/main/res/xml/data_extraction_rules.xml"))
-            .first { it.exists() }.readText()
-        assertTrue("an exclusion in data_extraction_rules.xml needs a new backup_note", "<exclude" !in rules && "<include" !in rules)
+
+        // Every flag the notification ask keeps, written by the ask itself, sits in one preferences file.
+        NotificationAsk.defer(context)
+        NotificationAsk.beforeAsking(rule.activity)
+        NotificationAsk.recordAnswer(rule.activity, granted = false)
+        val flags = context.getSharedPreferences(NotificationAsk.PREFS, Context.MODE_PRIVATE).all.keys
+        assertEquals(
+            setOf(
+                "notifications_asked", "notifications_deferred", "notifications_refused",
+                "notifications_asked_before", "notifications_rationale_before",
+            ),
+            flags,
+        )
+
+        // A backup and a transfer to a new device both leave that file behind, and nothing else:
+        // a restored install has never asked, so it explains and asks again. The settings and
+        // the timer (DataStore) and the update check's file still travel, as the line above says.
+        val file = listOf(java.io.File("src/main/res/xml/data_extraction_rules.xml"), java.io.File("app/src/main/res/xml/data_extraction_rules.xml"))
+            .first { it.exists() }
+        val root = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+        for (section in listOf("cloud-backup", "device-transfer")) {
+            val sections = root.getElementsByTagName(section)
+            assertEquals("one <$section>", 1, sections.length)
+            val children = sections.item(0).childNodes
+            val rules = (0 until children.length).map { children.item(it) }.filterIsInstance<org.w3c.dom.Element>()
+                .map { Triple(it.tagName, it.getAttribute("domain"), it.getAttribute("path")) }
+            assertEquals(
+                "<$section> (another exclusion needs a new backup_note)",
+                listOf(Triple("exclude", "sharedpref", "${NotificationAsk.PREFS}.xml")),
+                rules,
+            )
+        }
     }
 
     @Test
