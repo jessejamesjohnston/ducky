@@ -187,11 +187,17 @@ class SettingsCustomColorTest {
 
     @Test
     @Config(qualifiers = "ru-w360dp-h2200dp")
-    fun `the hue is plural at 21 and 31 where the device's language counts them like 1`() {
+    fun `the hue is plural at 21 where the device's language counts it like 1`() {
         openDialog()
         assertEquals("21 degrees", spokenAt(21f))
-        assertEquals("31 degrees", spokenAt(31f))
         assertEquals("1 degree", spokenAt(1f))
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h2200dp")
+    fun `the hue is plural at 31 where the device's language counts it like 1`() {
+        openDialog()
+        assertEquals("31 degrees", spokenAt(31f))
     }
 
     @Test
