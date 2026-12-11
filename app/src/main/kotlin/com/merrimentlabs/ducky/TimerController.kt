@@ -240,7 +240,9 @@ object TimerController {
                 if (now - state.ringingSinceMillis <= STALE_RING_MS) {
                     withFireRetry(context, now) { AlarmRingService.start(context, session = state.ringingSinceMillis) }
                 } else {
-                    clearStaleLocked(context, state)
+                    // Best-effort: with storage full the clear throws, and thrown from here it
+                    // would end the process every time the app opens. The next opening tries again.
+                    persistBestEffort { clearStaleLocked(context, state) }
                 }
                 refreshWidget(context)
             }

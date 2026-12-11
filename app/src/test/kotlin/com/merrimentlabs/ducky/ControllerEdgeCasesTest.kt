@@ -437,6 +437,23 @@ class ControllerEdgeCasesTest {
 
     @Test
     @Config(sdk = [34])
+    fun `opening the app with a stale saved ring that cannot be cleared does not throw`() {
+        val session = System.currentTimeMillis() - TimerController.STALE_RING_MS - 60_000L
+        runBlocking { TimerStore.setRinging(context, session) }
+        failWrites()
+
+        // Thrown out of the request's scope, this would end the process each time the app opens.
+        runBlocking { TimerController.rearm(context) }
+
+        assertNull("nothing rings for it", shadowOf(application).nextStartedService)
+        // Storage back: the next opening clears it.
+        allowWrites()
+        runBlocking { TimerController.rearm(context) }
+        assertFalse(state().isRinging)
+    }
+
+    @Test
+    @Config(sdk = [34])
     fun `opening the app on Android 14 arms a retry when the saved ring's service refuses to start`() {
         val session = System.currentTimeMillis() - 60_000L
         runBlocking { TimerStore.setRinging(context, session) }
