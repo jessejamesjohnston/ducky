@@ -351,6 +351,24 @@ class ControllerEdgeCasesTest {
     }
 
     @Test
+    fun `a retry FIRE after a Stop whose clear could not be written does not start the ring again`() {
+        runBlocking { TimerStore.setTimer(context, System.currentTimeMillis() - 1L, 60_000L) }
+        val refusing = object : ContextWrapper(context) {
+            override fun startForegroundService(service: Intent?): ComponentName? =
+                throw IllegalStateException("not allowed to start a foreground service")
+        }
+        runBlocking { TimerController.onAlarmFired(refusing) }
+        val session = state().ringingSinceMillis
+        assertTrue("a retry is armed", fireAlarms().isNotEmpty())
+        failWrites()
+        runBlocking { TimerController.stopRinging(context, session) }
+        assertEquals("the clear was not written", session, state().ringingSinceMillis)
+        // Whatever FIRE is still armed lands.
+        repeat(fireAlarms().size) { runBlocking { TimerController.onAlarmFired(context) } }
+        assertNull("the stopped ring started again", shadowOf(application).nextStartedService)
+    }
+
+    @Test
     fun `a FIRE during a ring that is playing changes nothing`() {
         val session = ringNow()
         AlarmRingService.running = true

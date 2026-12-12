@@ -557,6 +557,13 @@ object TimerController {
         // persisted ring stays, so Stop on the timer screen can try again.
         persistBestEffort { TimerStore.clearTimer(context) }
         silenceRing(context, session)
+        // A FIRE pending during a ring is the retry of a start that threw, or the deadline's own
+        // FIRE when a clock change rang the timer first (onTimeChanged). With the clear not
+        // written, either would find the saved ring and start it again after this Stop. Canceling
+        // either is safe: the ring is being stopped and has no deadline left. After the silence,
+        // so nothing stands between the Stop and it; a FIRE waits for this mutex, so it cannot
+        // land in between.
+        alarmManager(context).cancel(firePendingIntent(context))
         refreshWidget(context)
     }
 
