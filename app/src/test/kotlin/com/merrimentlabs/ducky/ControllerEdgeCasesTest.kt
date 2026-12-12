@@ -485,11 +485,11 @@ class ControllerEdgeCasesTest {
     // ---- Android 14: a ring cut off by a force-stop, picked up when the app is opened ----
     // Seen on an API 34 emulator: a force-stop removes the app's alarms and jobs at once, the FIRE
     // PendingIntent stays findable, and the reopened app gets no BOOT_COMPLETED; a swipe from
-    // Recents that ends the process keeps the alarms and the jobs, and so do an update and a
-    // reboot. By the platform source a reclaim or a crash keeps both too. Robolectric models none
-    // of it: the helpers below do. It never creates the ring service either, so
-    // `AlarmRingService.running` stays false: every ring here looks like one nothing in this
-    // process is playing.
+    // Recents that ends the process keeps the alarms and the jobs, and a killed process, an
+    // update and a reboot keep the jobs. By the platform source a reclaim or a crash keeps the
+    // jobs too. Robolectric models none of it: the helpers below do. It never creates the ring
+    // service either, so `AlarmRingService.running` stays false: every ring here looks like one
+    // nothing in this process is playing.
 
     private val jobScheduler get() = context.getSystemService(JobScheduler::class.java)
 

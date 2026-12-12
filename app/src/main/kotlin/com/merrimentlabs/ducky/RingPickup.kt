@@ -18,10 +18,10 @@ import java.util.concurrent.TimeUnit
  * A force-stop removes the app's alarms and its jobs at once (seen on an API 34 emulator; in the
  * platform source AlarmManagerService and JobSchedulerService both act on
  * ACTION_PACKAGE_RESTARTED, which a force-stop sends, as does clearing the app's data). A swipe
- * from Recents that ends the process leaves both, and so do an update and a reboot (seen on an API
- * 34 emulator); by the platform source, so do a reclaim and a crash. Every path that saves or picks
- * up a ring schedules a job, the marker. The job does nothing: it lapses 7 days after it was last
- * scheduled, runs once and returns.
+ * from Recents that ends the process leaves both, and the jobs also outlast a killed process, an
+ * update and a reboot (all seen on an API 34 emulator); by the platform source they outlast a
+ * reclaim and a crash too. Every path that saves or picks up a ring schedules a job, the marker.
+ * The job does nothing: it lapses 7 days after it was last scheduled, runs once and returns.
  *
  * The marker gone means the app's jobs were wiped (a force-stop, or app data cleared or restored
  * from a backup) or it was never armed (scheduling failed) or it lapsed. The marker present means
