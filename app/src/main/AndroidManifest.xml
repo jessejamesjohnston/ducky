@@ -249,6 +249,13 @@
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
 
+        <!-- Android 14: a job scheduled at every ring start and never meant to run. A force-stop
+             removes it, so a saved ring without it was cut off by one (RingPickup). -->
+        <service
+            android:name=".RingMarkerJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
         <receiver
             android:name=".widget.TimerWidgetReceiver"
             android:label="@string/tank_widget_label"

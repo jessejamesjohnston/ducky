@@ -77,6 +77,17 @@ that happens:
 - **Opening the timer screen** re-arms a running timer. On Android 14 a force-stop removes the
   alarm but keeps its PendingIntent, and the next launch gets no `BOOT_COMPLETED`, so "the
   PendingIntent exists" does not prove the alarm is armed there.
+- **A ring cut off by a force-stop (Android 14 only).** Every path that saves or picks up a
+  ring also schedules a job, the marker (`RingPickup`). It does nothing: it runs once, 7 days
+  after it was last scheduled, and returns. A force-stop removes the app's jobs with its alarms; a
+  swipe from Recents, an update and a reboot remove neither (all seen on an API 34 emulator), nor,
+  by the platform source, do a reclaim or a crash. Opening the app with a saved ring that nothing
+  plays and no marker (a force-stop, app data cleared or restored, or a marker never armed) rings
+  it again on its own session (under an hour old) or clears it (older). With the marker there, no
+  force-stop happened since the ring started, and the ring is left alone. A Stop in the system's
+  Task Manager (`am stop-app`) ends the ring with no restart and leaves the marker, so that ring
+  stays saved with nothing playing, a Stop over silence, as before. Android 15 and newer handle a
+  force-stop through the boot path.
 
 ## Widgets
 

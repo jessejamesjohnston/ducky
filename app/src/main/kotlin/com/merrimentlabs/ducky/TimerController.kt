@@ -218,9 +218,11 @@ object TimerController {
      * removes the alarm but keeps the FIRE PendingIntent, and the next launch gets no
      * BOOT_COMPLETED (Android 15+ sends one, so the boot path runs there; measured on an API 34
      * emulator). Without this, a running timer counted down to a deadline that never
-     * rang, and a passed one sat behind an idle-looking screen until a clock change (TIME_SET
-     * trusts the surviving PendingIntent) rang it by surprise. A running timer is re-armed (the
-     * same PendingIntent replaces itself); a deadline its FIRE missed gets the boot rule.
+     * rang, a passed one sat behind an idle-looking screen until a clock change (TIME_SET
+     * trusts the surviving PendingIntent) rang it by surprise, and a ring cut off by the
+     * force-stop showed its Stop over silence. A running timer is re-armed (the same PendingIntent
+     * replaces itself); a deadline its FIRE missed gets the boot rule, and so does a saved ring
+     * whose marker the force-stop removed ([RingPickup]).
      */
     fun requestRearm(context: Context) {
         val app = context.applicationContext
@@ -232,6 +234,22 @@ object TimerController {
         val now = System.currentTimeMillis()
         when {
             state.isRunning(now) -> scheduleAlarm(context, state.endTimeMillis)
+            // A saved ring that nothing in this process plays and whose marker is gone: the app's
+            // jobs were wiped since it started (a force-stop), or the marker was never armed. The
+            // boot rule, on the ring's own session so the Stop and +1 min already drawn reach it.
+            // With the marker there, no force-stop happened since the ring started: left alone.
+            // A Stop in the system's Task Manager leaves it so, saved with nothing playing.
+            state.isRinging -> if (RingPickup.applies() && !AlarmRingService.running && RingPickup.markerGone(context)) {
+                if (now - state.ringingSinceMillis <= STALE_RING_MS) {
+                    withFireRetry(context, now) {
+                        RingPickup.armMarker(context)
+                        AlarmRingService.start(context, session = state.ringingSinceMillis)
+                    }
+                } else {
+                    clearStaleLocked(context, state)
+                }
+                refreshWidget(context)
+            }
             // Passed by more than a FIRE (or its retry) takes: that alarm is gone.
             !state.isPaused && !state.isRinging && state.endTimeMillis > 0 &&
                 now - state.endTimeMillis > LOST_FIRE_GRACE_MS -> {
@@ -515,6 +533,10 @@ object TimerController {
      */
     private suspend fun ringLocked(context: Context, now: Long) {
         TimerStore.setRinging(context, now)
+        // Before the start, because a start that throws ends this function: the ring stays saved
+        // for its retry FIRE and must already carry its marker. Opening the app cannot run between
+        // the two (it waits for the same mutex), so the order matters only then.
+        RingPickup.armMarker(context)
         alarmManager(context).cancel(tickPendingIntent(context))
         TimerNotifications.cancelCountdown(context)
         AlarmRingService.start(context, session = now)
