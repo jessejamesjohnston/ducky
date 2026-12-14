@@ -1,6 +1,13 @@
 package com.merrimentlabs.ducky
 
 import android.content.Context
+import android.view.KeyEvent
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.requestFocus
+import org.junit.Assert.assertFalse
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -26,6 +33,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
+@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 class SettingsNavigationTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
@@ -81,6 +89,55 @@ class SettingsNavigationTest {
         systemBack()
         rule.awaitNode { onNodeWithContentDescription("Settings") }
         rule.onNodeWithText("Vibrate").assertDoesNotExist()
+    }
+
+    /** A hardware Escape key, pressed and released, as a laptop keyboard sends it. */
+    private fun escape() {
+        rule.runOnUiThread {
+            rule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE))
+            rule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE))
+        }
+        rule.pump(5)
+    }
+
+    @Test
+    fun `Escape closes Settings, as Back does`() {
+        openSettings()
+        escape()
+        rule.awaitNode { onNodeWithContentDescription("Settings") }
+        rule.onNodeWithText("Vibrate").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Escape closes Settings while a row has keyboard focus`() {
+        openSettings()
+        rule.onNodeWithText("Vibrate").performScrollTo()
+        val row = rule.onNode(hasText("Vibrate", substring = true) and hasClickAction())
+        row.requestFocus()
+        row.assertIsFocused()
+        escape()
+        rule.awaitNode { onNodeWithContentDescription("Settings") }
+        rule.onNodeWithText("Vibrate").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Escape from the licenses goes back one level, to Settings`() {
+        openSettings()
+        openLicenses()
+        escape()
+        rule.awaitNode { onNodeWithText("Vibrate") }
+        rule.onNodeWithText("Libraries").assertDoesNotExist()
+        escape()
+        rule.awaitNode { onNodeWithContentDescription("Settings") }
+        rule.onNodeWithText("Vibrate").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Escape on the timer screen leaves the app open`() {
+        rule.awaitNode { onNodeWithContentDescription("Settings") }
+        escape()
+        rule.awaitNode { onNodeWithContentDescription("Settings") }
+        assertFalse(rule.activity.isFinishing)
     }
 
     @Test
