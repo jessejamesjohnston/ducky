@@ -565,6 +565,8 @@ class MainActivityTest {
             listOf("Settings", "Open Settings", "Not now", "remaining", "Add 30 seconds", "Add 1 minute", "Add 5 minutes", "Cancel timer"),
             order.dropLast(1).map { stop -> if (stop.endsWith("remaining")) "remaining" else if (stop.endsWith("Open Settings")) "Open Settings" else stop },
         )
+        // Shift+Tab from the gear goes back round to the last control.
+        assertEquals("Shift+Tab from the gear", listOf("Cancel timer"), tabStops(1, shift = true))
     }
 
     @Test

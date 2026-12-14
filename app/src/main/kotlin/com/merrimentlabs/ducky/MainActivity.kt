@@ -106,8 +106,8 @@ class MainActivity : ComponentActivity() {
     /**
      * Escape goes back one level, as Back does: the licenses to Settings, Settings to the timer.
      * On the timer screen there is nothing to go back to, and Escape does nothing rather than
-     * closing the app. Dialogs and the widget sheet are windows of their own and close on Escape
-     * themselves, so their key never reaches this.
+     * closing the app. Dialogs and the widget sheet are windows of their own, so their keys never
+     * reach this: a dialog closes on Escape by itself, the widget sheet only on Back.
      */
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode != KeyEvent.KEYCODE_ESCAPE) return super.onKeyUp(keyCode, event)
