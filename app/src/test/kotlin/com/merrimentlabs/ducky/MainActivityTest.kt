@@ -21,6 +21,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -28,6 +29,11 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -63,6 +69,7 @@ import org.robolectric.shadows.ShadowAppTask
 @RunWith(RobolectricTestRunner::class)
 // A phone-sized screen: Robolectric's default 320x470 dp puts the controls off the bottom.
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
+@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 class MainActivityTest {
     @get:Rule val rule = createEmptyComposeRule()
 
@@ -523,6 +530,50 @@ class MainActivityTest {
 
     // ---- Navigation ----
 
+    /**
+     * Presses Tab (or Shift+Tab) [count] times on the window, from wherever focus is, and names
+     * each control it lands on: its content description, or its text.
+     */
+    private fun tabStops(count: Int, shift: Boolean = false): List<String> = (1..count).map {
+        rule.onRoot().performKeyInput {
+            if (shift) withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } else pressKey(Key.Tab)
+        }
+        settle()
+        val node = rule.onAllNodes(androidx.compose.ui.test.isFocused()).fetchSemanticsNodes().singleOrNull()
+            ?: return@map "(nothing)"
+        val c = node.config
+        c.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.firstOrNull()
+            ?: c.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString(" ")
+            ?: "(unnamed)"
+    }
+
+    /**
+     * Tab from no focus on the timer screen with a timer running and the full-screen tip showing,
+     * once round and back to the start: the top bar's gear, the tip's buttons, the pond, then the
+     * controls (reading order, house rule 21).
+     */
+    private fun assertTimerScreenTabOrder() {
+        grantNotifications()
+        runBlocking { TimerController.addTime(context, 300_000L) }
+        launch()
+        rule.awaitNode { onNodeWithContentDescription("Add 30 seconds") }
+        val order = tabStops(9)
+        assertEquals("Tab order", "Settings", order.first())
+        assertEquals("Tab comes back round to the gear", "Settings", order.last())
+        assertEquals(
+            "Tab order",
+            listOf("Settings", "Open Settings", "Not now", "remaining", "Add 30 seconds", "Add 1 minute", "Add 5 minutes", "Cancel timer"),
+            order.dropLast(1).map { stop -> if (stop.endsWith("remaining")) "remaining" else if (stop.endsWith("Open Settings")) "Open Settings" else stop },
+        )
+    }
+
+    @Test
+    fun `on a phone Tab goes from the top bar's gear down through the screen`() = assertTimerScreenTabOrder()
+
+    @Test
+    @Config(qualifiers = "w1276dp-h700dp")
+    fun `in a laptop window Tab also starts at the gear, though it sits over the controls`() = assertTimerScreenTabOrder()
+
     @Test
     fun `Ctrl+comma opens Settings, other chords do not`() {
         grantNotifications()
@@ -707,6 +758,12 @@ class MainActivityTest {
         assertTrue("cog $cog over the controls (right of ${add.left})", cog.left > add.left)
         assertTrue("cog near the right edge: ${width - cog.right} px", width - cog.right < 40f * dp)
         assertTrue("cog above the controls", cog.bottom < add.top)
+        // Exactly where the header row would put it: its 48dp target 24dp in from the end and 10dp
+        // below the top inset, so the 40dp button inside sits 4dp further in each way.
+        val top = androidx.core.view.ViewCompat.getRootWindowInsets(activity!!.window.decorView)!!
+            .getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+        assertEquals("cog's end inset", 28f * dp + top.right, width - cog.right, 0.5f)
+        assertEquals("cog's top", 14f * dp + top.top, cog.top, 0.5f)
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.awaitNode { onNodeWithText("Alarm sound") }
     }

@@ -1,5 +1,11 @@
 package com.merrimentlabs.ducky
 
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.merrimentlabs.ducky.ui.windowTopInset
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -369,26 +375,35 @@ private fun PondScreen(
             // Tall panes (big tablets, desktop windows) get bigger buttons, so the controls
             // don't sit as a small cluster in a large empty half. Phone landscape is unchanged.
             val grow = controlsGrowth(maxHeight)
-            Row(modifier = Modifier.fillMaxSize()) {
-                pondArea(Modifier.weight(1f).fillMaxHeight(), true)
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
+            Box(modifier = Modifier.fillMaxSize()) {
+                // The header's cog, at the window's top end over the controls: same row height and
+                // inset as the header (10 dp down, 24 dp in). Tab follows placement order, so it is
+                // placed first to be the first stop, as the top bar is on a phone; zIndex keeps it
+                // drawn above the panes.
+                SettingsButton(
+                    onSettings,
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .zIndex(1f)
                         .windowTopInset()
-                        .navigationBarsPadding()
-                        .padding(end = 8.dp)
-                ) {
-                    Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                        Controls(increments, running, paused, s, context, onIncrement, onCancel, onStop, onExtend, grow)
+                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.End))
+                        .padding(top = 10.dp, end = 24.dp),
+                )
+                Row(modifier = Modifier.fillMaxSize()) {
+                    pondArea(Modifier.weight(1f).fillMaxHeight(), true)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .windowTopInset()
+                            .navigationBarsPadding()
+                            .padding(end = 8.dp)
+                    ) {
+                        Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                            Controls(increments, running, paused, s, context, onIncrement, onCancel, onStop, onExtend, grow)
+                        }
                     }
-                    // The header's cog, at the window's top end: same row height and inset as
-                    // the header (10 dp down, 24 dp in, less this pane's 8 dp end padding).
-                    SettingsButton(
-                        onSettings,
-                        Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 16.dp),
-                    )
                 }
             }
         } else {
