@@ -1,5 +1,7 @@
 package com.merrimentlabs.ducky.ui
 
+import android.app.Dialog
+import android.view.KeyEvent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,11 +23,15 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,6 +39,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import com.merrimentlabs.ducky.R
 import com.merrimentlabs.ducky.widget.BubblesWidgetReceiver
 import com.merrimentlabs.ducky.widget.EggTimerWidgetReceiver
@@ -64,6 +71,7 @@ internal fun AddWidgetSheet(onPick: (Class<*>) -> Unit, onDismiss: () -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
+        CloseOnEscape(onDismiss)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -94,6 +102,26 @@ internal fun AddWidgetSheet(onPick: (Class<*>) -> Unit, onDismiss: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/**
+ * Escape closes the sheet, as Back does (house rule 21). The sheet is a dialog window of its own,
+ * and that dialog ignores Escape, so its key listener, which sees every key before the sheet's
+ * views do (focused or not), takes it: the press is swallowed and the release closes the sheet.
+ */
+@Composable
+private fun CloseOnEscape(onDismiss: () -> Unit) {
+    val view = LocalView.current
+    val dismiss by rememberUpdatedState(onDismiss)
+    DisposableEffect(view) {
+        val dialog = (view.parent as? DialogWindowProvider)?.window?.callback as? Dialog
+        dialog?.setOnKeyListener { _, keyCode, event ->
+            if (keyCode != KeyEvent.KEYCODE_ESCAPE) return@setOnKeyListener false
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) dismiss()
+            true
+        }
+        onDispose { dialog?.setOnKeyListener(null) }
     }
 }
 

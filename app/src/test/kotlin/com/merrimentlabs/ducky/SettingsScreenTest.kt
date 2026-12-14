@@ -384,6 +384,45 @@ class SettingsScreenTest {
         }
     }
 
+    /** A hardware Escape, pressed and released, sent to the sheet's own window as a keyboard sends it. */
+    private fun escapeOnTheSheet() {
+        // Through the window's decor view, as the system delivers a key, so the dialog sees it as it would.
+        val decor = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        rule.runOnUiThread {
+            decor.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ESCAPE))
+            decor.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ESCAPE))
+        }
+        rule.pump(60)
+    }
+
+    @Test
+    fun `Escape closes the widget sheet and leaves Settings open`() {
+        shadowOf(AppWidgetManager.getInstance(context)).setRequestPinAppWidgetSupported(true)
+        show()
+        rule.onNodeWithText("Add widget").performClick()
+        rule.settingsAwaitDrained { onNodeWithText("Add a widget") }
+        rule.pump(60)
+        escapeOnTheSheet()
+        rule.onNodeWithText("Add a widget").assertDoesNotExist()
+        rule.onNodeWithText("Vibrate").assertExists()
+        assertEquals("Settings itself did not go back", 0, backs.get())
+    }
+
+    @Test
+    fun `Escape closes the widget sheet while a look has keyboard focus`() {
+        shadowOf(AppWidgetManager.getInstance(context)).setRequestPinAppWidgetSupported(true)
+        show()
+        rule.onNodeWithText("Add widget").performClick()
+        rule.settingsAwaitDrained { onNodeWithText("Add a widget") }
+        rule.pump(60)
+        rule.onNodeWithContentDescription("Add the Lily pads widget", substring = true)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.pump(5)
+        escapeOnTheSheet()
+        rule.onNodeWithText("Add a widget").assertDoesNotExist()
+        assertEquals("Settings itself did not go back", 0, backs.get())
+    }
+
     // --- Card 2: time buttons ------------------------------------------------------------------
 
     @Test
