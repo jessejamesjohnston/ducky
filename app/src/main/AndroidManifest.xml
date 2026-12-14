@@ -249,8 +249,10 @@
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
 
-        <!-- Android 14: a job scheduled at every ring start and never meant to run. A force-stop
-             removes it, so a saved ring without it was cut off by one (RingPickup). -->
+        <!-- Android 14: the ring marker (RingPickup), scheduled by every path that saves or picks
+             up a ring. It does nothing: it runs once, 7 days after it was last scheduled, and
+             returns. A force-stop removes it, so a saved ring that nothing plays and no marker (a
+             force-stop, app data cleared or restored, or a marker never armed) is picked up. -->
         <service
             android:name=".RingMarkerJob"
             android:permission="android.permission.BIND_JOB_SERVICE"

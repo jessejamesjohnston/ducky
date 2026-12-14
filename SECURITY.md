@@ -20,9 +20,9 @@ request, and ACCESS_NETWORK_STATE, which only lets the job scheduler hold the we
 connection exists. Its surface is small:
 
 - Ducky's own broadcast receivers (the timer receiver, the four widget receivers and the update
-  schedule receiver), the ringing service and the weekly update job, all declared
-  `exported="false"` (the job also requires `BIND_JOB_SERVICE`): another app should not be able
-  to start, stop or extend a timer, or start a check.
+  schedule receiver), the ringing service, the weekly update job and the Android 14 ring marker
+  job, all declared `exported="false"` (the jobs also require `BIND_JOB_SERVICE`): another app
+  should not be able to start, stop or extend a timer, or start a check.
 - The update check's handling of GitHub's answer (`update/UpdateChecker.kt`).
 - `MainActivity` and the twelve launcher aliases in front of it (one per icon color, one
   enabled at a time), which are exported because a launcher must start them: they open the

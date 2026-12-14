@@ -108,10 +108,11 @@ class MainActivity : ComponentActivity() {
      * On the timer screen there is nothing to go back to, and Escape does nothing rather than
      * closing the app. Dialogs and the widget sheet are windows of their own, so their keys never
      * reach this: each closes on Escape by itself (the widget sheet through its own key listener).
+     * A canceled release (the window lost focus mid-press, say to the full-screen alarm) does nothing.
      */
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode != KeyEvent.KEYCODE_ESCAPE) return super.onKeyUp(keyCode, event)
-        if (onBackPressedDispatcher.hasEnabledCallbacks()) onBackPressedDispatcher.onBackPressed()
+        if (!event.isCanceled && onBackPressedDispatcher.hasEnabledCallbacks()) onBackPressedDispatcher.onBackPressed()
         return true
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import android.app.Activity
 import android.app.Application
@@ -421,6 +422,39 @@ class SettingsScreenTest {
         escapeOnTheSheet()
         rule.onNodeWithText("Add a widget").assertDoesNotExist()
         assertEquals("Settings itself did not go back", 0, backs.get())
+    }
+
+    /** A key pressed and released on the sheet's own window, as the system delivers it. */
+    private fun keyOnTheSheet(keyCode: Int) {
+        val decor = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        rule.runOnUiThread {
+            decor.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, keyCode))
+            decor.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, keyCode))
+        }
+        rule.pump(60)
+    }
+
+    @Test
+    fun `the widget sheet passes Tab and Enter through to its looks`() {
+        val manager = AppWidgetManager.getInstance(context)
+        shadowOf(manager).setRequestPinAppWidgetSupported(true)
+        show()
+        rule.onNodeWithText("Add widget").performClick()
+        rule.settingsAwaitDrained { onNodeWithText("Add a widget") }
+        rule.pump(60)
+        rule.onNodeWithContentDescription("Add the Water tank widget", substring = true)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.pump(5)
+
+        // Tab moves to the next look and the sheet stays.
+        keyOnTheSheet(android.view.KeyEvent.KEYCODE_TAB)
+        rule.onNodeWithText("Add a widget").assertExists()
+        rule.onNodeWithContentDescription("Add the Lily pads widget", substring = true).assertIsFocused()
+
+        // Enter picks the focused look: the launcher is asked to pin Lily pads.
+        keyOnTheSheet(android.view.KeyEvent.KEYCODE_ENTER)
+        assertEquals(1, manager.getAppWidgetIds(ComponentName(context, PondWidgetReceiver::class.java)).size)
+        assertEquals(0, manager.getAppWidgetIds(ComponentName(context, TimerWidgetReceiver::class.java)).size)
     }
 
     // --- Card 2: time buttons ------------------------------------------------------------------

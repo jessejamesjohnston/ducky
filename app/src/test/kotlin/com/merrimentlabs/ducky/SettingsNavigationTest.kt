@@ -133,6 +133,21 @@ class SettingsNavigationTest {
     }
 
     @Test
+    fun `a canceled Escape release does not go back`() {
+        openSettings()
+        // What a window sends when it loses focus between the press and the release, for example
+        // to the full-screen alarm: the release, marked canceled.
+        rule.runOnUiThread {
+            rule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE))
+            rule.activity.dispatchKeyEvent(
+                KeyEvent.changeFlags(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE), KeyEvent.FLAG_CANCELED),
+            )
+        }
+        rule.pump(5)
+        rule.onNodeWithText("Vibrate").assertExists()
+    }
+
+    @Test
     fun `Escape on the timer screen leaves the app open`() {
         rule.awaitNode { onNodeWithContentDescription("Settings") }
         escape()
