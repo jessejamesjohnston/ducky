@@ -123,8 +123,10 @@ class UpdatesRowTest {
         show()
         val license = rule.onNode(hasContentDescription("License, ", substring = true)).fetchSemanticsNode()
         val s = switch().fetchSemanticsNode()
-        val end = license.positionInRoot.x + license.size.width - with(rule.density) { 8.dp.toPx() }
-        assertEquals(end, s.positionInRoot.x + s.size.width, with(rule.density) { 2.dp.toPx() })
+        // The arrow's box ends 8dp in from the row's end and its ink 2.5dp further in; the switch's
+        // box, which its track fills, ends at the ink (TwoTargetSwitchRowTest checks the pixels).
+        val end = license.positionInRoot.x + license.size.width - with(rule.density) { 10.5.dp.toPx() }
+        assertEquals(end, s.positionInRoot.x + s.size.width, with(rule.density) { 0.5.dp.toPx() })
     }
 
     @Test

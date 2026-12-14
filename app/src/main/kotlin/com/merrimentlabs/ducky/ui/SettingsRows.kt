@@ -71,6 +71,13 @@ internal object SettingsMetrics {
     val ROW_MIN_HEIGHT = 56.dp
     val ROW_SIDE = 16.dp
     val ROW_END_BEFORE_ICON = 8.dp
+    /**
+     * How far inside its 20dp box the open-in-browser arrow's ink ends: Material Symbols
+     * "open_in_new" is drawn to x = 840 of its 960-unit viewport, so 120/960 of 20dp. A control
+     * that must line up with the arrows by what is drawn (the updates row's switch) adds this to
+     * [ROW_END_BEFORE_ICON].
+     */
+    val LINK_ARROW_INK_INSET = 2.5.dp
     val ROW_VERTICAL = 10.dp
     val ICON_GAP = 16.dp
     val DIVIDER_INSET = 16.dp

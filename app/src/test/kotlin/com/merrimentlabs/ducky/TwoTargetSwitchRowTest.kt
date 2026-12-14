@@ -47,6 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The two-target row: the row does one thing, the switch another, the same at every width, mirrored right to left. */
 @RunWith(RobolectricTestRunner::class)
@@ -138,8 +139,9 @@ class TwoTargetSwitchRowTest {
         val o = other().box()
         assertTrue("the switch is beside the row, not below it", s.top < r.bottom && s.bottom > r.top)
         assertTrue("the row ends before the switch", r.right <= s.left)
-        // Other rows end their trailing icon 8dp in from the row's end; the switch ends at the same place.
-        assertEquals("the switch's end meets the other rows' trailing icons", o.right - px(8f), s.right, px(2f))
+        // Other rows end their arrow's box 8dp in from the row's end and its ink 2.5dp further in;
+        // the switch's box, which its track fills, ends at the ink.
+        assertEquals("the switch's end meets the other rows' drawn arrows", o.right - px(10.5f), s.right, px(0.5f))
         assertFalse("nothing overlaps", r.overlaps(s))
     }
 
@@ -148,6 +150,52 @@ class TwoTargetSwitchRowTest {
     @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi") fun onATablet() = sameArrangement()
     @Test @Config(qualifiers = "w1040dp-h700dp-mdpi") fun inTheDeclaredWindow() = sameArrangement()
     @Test @Config(qualifiers = "w1280dp-h800dp-mdpi") fun onALaptop() = sameArrangement()
+
+    /**
+     * The rightmost column inside [box] where something is drawn on the card: anything that
+     * differs from the card color beside it by more than an anti-aliased fringe.
+     */
+    private fun inkEnd(image: android.graphics.Bitmap, box: Rect, card: Int): Int {
+        fun differs(c: Int) = maxOf(
+            kotlin.math.abs(android.graphics.Color.red(c) - android.graphics.Color.red(card)),
+            kotlin.math.abs(android.graphics.Color.green(c) - android.graphics.Color.green(card)),
+            kotlin.math.abs(android.graphics.Color.blue(c) - android.graphics.Color.blue(card)),
+        ) > 64
+        for (x in box.right.toInt() - 1 downTo box.left.toInt()) {
+            for (y in box.top.toInt() until box.bottom.toInt()) if (differs(image.getPixel(x, y))) return x
+        }
+        return -1
+    }
+
+    /** The house rule compares what is drawn: the switch's track ends where the link arrows' ink ends. */
+    private fun drawnEndsMeet(checkedNow: Boolean) {
+        checked = checkedNow
+        show()
+        compose.waitForIdle()
+        // captureToImage waits for a frame Robolectric never schedules here: draw the window by hand.
+        val decor = compose.activity.window.decorView
+        val image = android.graphics.Bitmap.createBitmap(decor.width, decor.height, android.graphics.Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { decor.draw(android.graphics.Canvas(image)) }
+        val o = other().fetchSemanticsNode().boundsInWindow
+        val s = switch().fetchSemanticsNode().boundsInWindow
+        // The card color, from the row's own end padding, past anything drawn.
+        val card = image.getPixel(o.right.toInt() - 2, o.center.y.toInt())
+        val arrow = inkEnd(image, o, card)
+        val track = inkEnd(image, Rect(s.left, s.top, o.right - 1f, s.bottom), card)
+        assertTrue("the arrow was drawn", arrow > o.center.x)
+        assertTrue("the switch was drawn", track > s.left)
+        // Half a dp, but never under the one pixel a 2.5dp offset can round by at 1x.
+        assertEquals("the switch's drawn end meets the arrow's (px, at ${compose.density.density}x)", arrow.toFloat(), track.toFloat(), maxOf(px(0.5f), 1f))
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w360dp-h740dp-xxhdpi")
+    fun theSwitchEndsWhereTheArrowsAreDrawnOff() = drawnEndsMeet(false)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w360dp-h740dp-xxhdpi")
+    fun theSwitchEndsWhereTheArrowsAreDrawnOn() = drawnEndsMeet(true)
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun theSwitchEndsWhereTheArrowsAreDrawnOnALaptop() = drawnEndsMeet(false)
 
     @Test @Config(qualifiers = "w1040dp-h700dp-mdpi")
     fun rightToLeftMirrors() {

@@ -42,8 +42,8 @@ import androidx.compose.ui.unit.dp
  *   switch calls [onClick]. A screen reader hears it as one button, "[title], [subtitle]", and
  *   hears a new [subtitle] when it changes.
  * - The switch: its own focus stop, labeled [switchLabel] with its state, since it has no visible
- *   label of its own; the subtitle says what it does. Its end edge lines up with other rows'
- *   trailing icons.
+ *   label of its own; the subtitle says what it does. Its drawn end edge lines up with the drawn
+ *   end of the other rows' open-in-browser arrows.
  * - Each target is at least 48dp each way and draws its own focus ring; the keyboard reaches the
  *   row, then the switch. The arrangement is the same at every width: only the title and subtitle
  *   wrap. Relative placement, so a right-to-left layout mirrors it.
@@ -63,7 +63,9 @@ internal fun TwoTargetSwitchRow(
     switchFocus: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(modifier.fillMaxWidth().padding(end = SettingsMetrics.ROW_END_BEFORE_ICON), verticalAlignment = Alignment.CenterVertically) {
+    // The switch's track fills its box, so the box ends where the link arrows' ink ends, not their box.
+    val end = SettingsMetrics.ROW_END_BEFORE_ICON + SettingsMetrics.LINK_ARROW_INK_INSET
+    Row(modifier.fillMaxWidth().padding(end = end), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
                 .weight(1f)
