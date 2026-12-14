@@ -4,6 +4,53 @@ All notable changes to Ducky are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Earlier versions were private test builds and were not published.
 
+## [0.29.1] - 2026-12-14
+
+### Added
+
+- With a keyboard, Escape goes back one level, as Back does: from a license page to
+  Open-source notices, from there to Settings, and from Settings to the timer. It also closes the
+  Add widget sheet. On the timer screen it does nothing, so Ducky stays open.
+
+### Changed
+
+- Ducky's words are English, and now its numbers are too. In a language with its own digits,
+  such as Arabic or Persian, the clock on the timer and alarm screens, the add-time buttons in the
+  app and on the widgets, Button 1 to Button 3 in Settings, and the custom color's degrees use
+  English digits. The widget clock and the notification's time are drawn by Android and keep the
+  device's digits.
+- Screen readers announce the Settings title and the Add a widget title as headings, and the Alarm
+  sound and Custom color rows as buttons.
+- A device backup or a move to a new device no longer carries what Ducky recorded about the
+  notification question, so on the new device Ducky explains why and asks again. The full-screen
+  alarm tip comes back there too. The timer, the settings and the update check's preferences
+  still travel.
+- In a wide window (such as a Googlebook, or a tablet in landscape), Tab reaches the Settings gear first,
+  as it does on a phone. It used to come last.
+- Settings, About: the Check for updates switch ends in line with the arrows on the rows above
+  and below it. It stood about 2.5dp past them.
+- When an alarm sound can't play, Ducky's log says which of its sounds failed, not the sound's
+  address on your device.
+- Open-source notices lists one library fewer: a developer tool Ducky never used is no longer
+  included in the app.
+
+### Fixed
+
+- On Android 14, a ring cut off by a force-stop rings again when you open Ducky within an hour of
+  the alarm, and an older one is cleared. Before, the timer screen showed Stop with no sound.
+  To tell a force-stop from the other ways an app closes, each ring on Android 14 also schedules
+  a small job that does nothing and runs once, a week later. Android 15 and newer already handled
+  this and are unchanged.
+- If a ring's first start failed and Ducky was about to try again, Stop now cancels that retry,
+  so a ring stopped while the device's storage is full stays stopped.
+- With the device's storage full, Ducky no longer closes while a timer counts down on screen, or
+  when it finds an old timer to clear on opening, after a restart, after an update or after a
+  clock change.
+- The custom color dialog stays open on the hue you picked through a rotation or a window resize.
+- What a screen reader says for a time ("1 minute 30 seconds") and for the custom color's degrees
+  follows English singular and plural rules whatever the device's language. Before, on a device
+  set to Russian, 21 minutes could be read as "1 minute".
+
 ## [0.29.0] - 2026-12-04
 
 ### Added
