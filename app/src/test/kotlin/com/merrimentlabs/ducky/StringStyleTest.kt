@@ -13,7 +13,8 @@ import javax.xml.parsers.DocumentBuilderFactory
  * person sees (XML entities and Android escapes decoded), across <string>, <plurals> and
  * <string-array>, including the ones marked translatable="false":
  *
- * - A single sentence has no closing period. A block of two or more sentences keeps them.
+ * - A single sentence has no closing period. A block of two or more sentences keeps them, the
+ *   last one included ("Saved. Tap to open" lost its final period).
  * - An ellipsis only marks something in progress, so the first word of every sentence one ends
  *   is one of [PROGRESS_WORDS] ("Ringing…", "Saving, please wait…", "Done. Saving…", but not
  *   "Setting…", "Ring…", "Bring…" or "Ringing… Choose a sound…"). An ellipsis ends a sentence.
@@ -33,7 +34,7 @@ class StringStyleTest {
     /** One piece of text: a <string>, or one item of a <plurals> or <string-array>. */
     data class Entry(val name: String, val text: String)
 
-    private enum class Rule { SINGLE_SENTENCE_PERIOD, ELLIPSIS, DASH_OR_SEMICOLON_JOIN, UK_SPELLING, UNCONTRACTED }
+    private enum class Rule { SINGLE_SENTENCE_PERIOD, MISSING_FINAL_PERIOD, ELLIPSIS, DASH_OR_SEMICOLON_JOIN, UK_SPELLING, UNCONTRACTED }
 
     private companion object {
         /** Exceptions, keyed by rule and resource name. Each value is the reason. */
@@ -57,6 +58,8 @@ class StringStyleTest {
         /** A sentence ends in ".", "!", "?" or an ellipsis, before a space or the end. */
         val SENTENCE_END = Regex("[.!?…](?=\\s|$)")
         val SENTENCE_BREAK = Regex("(?<=[.!?…])\\s+")
+        /** The text ends a sentence: ".", "!", "?" or an ellipsis, then any closing quotes or brackets. */
+        val ENDS_A_SENTENCE = Regex("[.!?…][\"”’')\\]]*$")
         val LETTERS = Regex("\\p{L}+")
         /**
          * The only first words a trailing ellipsis may follow, in lowercase. The list is closed on
@@ -144,6 +147,10 @@ class StringStyleTest {
         if (t.endsWith(".") && !t.endsWith("...") && sentences == 1) {
             found[Rule.SINGLE_SENTENCE_PERIOD] = "a single sentence ends in a period"
         }
+        // A sentence ended inside the text, so it is a block: its last sentence keeps its period too.
+        if (sentences >= 1 && !ENDS_A_SENTENCE.containsMatchIn(t)) {
+            found[Rule.MISSING_FINAL_PERIOD] = "a block of sentences whose last one has no period"
+        }
         if (ellipsisSentences(t).any { firstWord(it) !in PROGRESS_WORDS }) {
             found[Rule.ELLIPSIS] = "an ellipsis on something that is not in progress"
         }
@@ -217,6 +224,8 @@ class StringStyleTest {
     @Test fun theRulesCatchWhatTheyShould() {
         fun rules(text: String) = violations(text).keys
         assertEquals(setOf(Rule.SINGLE_SENTENCE_PERIOD), rules("Allow notifications so the alarm can show."))
+        assertEquals(setOf(Rule.MISSING_FINAL_PERIOD), rules("Saved. Tap to open"))
+        assertEquals(setOf(Rule.MISSING_FINAL_PERIOD), rules("Couldn't save. Try again"))
         assertEquals(setOf(Rule.ELLIPSIS), rules("Custom color…"))
         assertEquals(setOf(Rule.ELLIPSIS), rules("Edit name..."))
         assertEquals(setOf(Rule.ELLIPSIS), rules("Choose a setting…"))
