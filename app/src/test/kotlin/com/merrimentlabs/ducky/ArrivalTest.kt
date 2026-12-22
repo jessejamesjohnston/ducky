@@ -57,8 +57,9 @@ class ArrivalTest {
 
     @Test fun `every ring and echo has faded before the next one starts`() {
         for (spread in listOf(Arrival::echo, { t: Float -> Arrival.ripple(t, 0) }, { t: Float -> Arrival.ripple(t, 1) })) {
+            // Smaller than a frame ago means it went back to the start or away (-1): only once it had faded.
             frames(0f, 12f).zipWithNext { a, b ->
-                if (spread(b) in 0f..<spread(a)) assertTrue("cut short at $a: ${spread(a)}", spread(a) > 0.95f)
+                if (spread(b) < spread(a)) assertTrue("cut short at $a: ${spread(a)}", spread(a) > 0.95f)
             }
         }
     }

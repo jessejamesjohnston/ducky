@@ -105,7 +105,9 @@ internal fun RingingScreen(
         BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding()) {
             val size = ringingSize(maxWidth, maxHeight)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                BoxWithConstraints(
+                    Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { stage.floor = it.positionInRoot().y + it.size.height }
+                ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),

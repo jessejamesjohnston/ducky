@@ -107,7 +107,7 @@ class DuckyPicturesTest(@Suppress("unused") private val file: String, private va
                 settle = LANDED
             },
             // Notifications refused: the banner stays through every ring, over the buttons that end it.
-            Shot("timer", "ringing-banner", listOf(Look(PictureWindow.PHONE), Look.LARGE_TEXT, Look(PictureWindow.PHONE_LANDSCAPE), Look(PictureWindow.LAPTOP))) {
+            Shot("timer", "ringing-banner", listOf(Look(PictureWindow.PHONE), Look.LARGE_TEXT, Look(PictureWindow.PHONE_LANDSCAPE), Look(PictureWindow.LAPTOP), Look(PictureWindow.SMALLEST))) {
                 val nm = context.getSystemService(NotificationManager::class.java)
                 shadowOf(nm).setNotificationsEnabled(false)
                 timer {

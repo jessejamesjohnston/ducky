@@ -34,6 +34,9 @@ class ArrivalStage {
     /** The space between the words and the buttons, written on layout. */
     var top by mutableFloatStateOf(Float.NaN)
     var bottom by mutableFloatStateOf(Float.NaN)
+
+    /** Where the buttons begin. The water reaches at least this high, wherever the words have scrolled to. */
+    var floor by mutableFloatStateOf(Float.NaN)
 }
 
 /**
@@ -87,8 +90,9 @@ private class ArrivalArt(size: Size, private val density: Float, stage: ArrivalS
 
     val w = size.width
     val h = size.height
-    val top = if (stage.top.isNaN()) h * 0.25f else stage.top
-    private val bottom = if (stage.bottom.isNaN()) h * 0.70f else stage.bottom
+    private val floor = if (stage.floor.isNaN()) h * 0.75f else stage.floor
+    val top = (if (stage.top.isNaN()) h * 0.25f else stage.top).coerceAtMost(floor - dp(LEAST_WATER))
+    private val bottom = (if (stage.bottom.isNaN()) h * 0.70f else stage.bottom).coerceIn(top, floor)
 
     /** Pixels per unit of the duck's artwork: bounded by the window's width and by the room it has. */
     val duckScale: Float
@@ -102,7 +106,7 @@ private class ArrivalArt(size: Size, private val density: Float, stage: ArrivalS
         duckScale = min(min(w * 0.56f, dp(420f)) / DuckPainter.WIDTH_UNITS, room / units).coerceAtLeast(dp(0.35f))
         // Centered in the room, or as low as the duck allows: the words keep their air.
         val spare = (room - units * duckScale).coerceAtLeast(0f)
-        waterline = (top + spare * 0.55f + RING_ABOVE * duckScale).coerceAtMost(max(bottom - KEEL * duckScale, top + dp(24f)))
+        waterline = (top + spare * 0.55f + RING_ABOVE * duckScale).coerceAtMost(max(bottom - KEEL * duckScale, top + dp(LEAST_WATER)))
     }
 
     /** The ring sits around the duck as it does on the icon, its foot under the water. */
@@ -134,6 +138,8 @@ private class ArrivalArt(size: Size, private val density: Float, stage: ArrivalS
         const val RING_LIFT = 20f
         const val RING_ABOVE = RING_RADIUS + RING_LIFT + 14f
         const val KEEL = 18f
+        /** The least the water stands above the buttons, in dp. */
+        const val LEAST_WATER = 24f
     }
 }
 

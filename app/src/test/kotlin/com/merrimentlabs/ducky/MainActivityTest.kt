@@ -241,9 +241,11 @@ class MainActivityTest {
         }
     }
 
+    // Native graphics here: the default renderer measures text far too narrow, so nothing would wrap.
     @Test
-    @Config(qualifiers = "w360dp-h740dp", fontScale = 2f)
-    fun `at the largest text under a banner both answers keep their height`() = bothAnswersKeepTheirHeight(740)
+    @Config(qualifiers = "w411dp-h420dp", fontScale = 2f)
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun `at the largest text in a split screen under a banner both answers keep their height`() = bothAnswersKeepTheirHeight(420)
 
     @Test
     @Config(qualifiers = "w320dp-h320dp")
