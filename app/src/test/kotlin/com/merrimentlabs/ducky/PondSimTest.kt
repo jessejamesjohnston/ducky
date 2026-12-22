@@ -38,8 +38,7 @@ class PondSimTest {
     private fun PondSim.frames(n: Int, each: PondSim.() -> Unit = {}) = repeat(n) { step(dt, now); each() }
     private fun PondSim.liveDrops() = particles.dropLife.count { it > 0f }
     private fun PondSim.liveRipples() = (0 until PondParticles.RIPPLES).count { particles.ripMax[it] > 0f && particles.ripAge[it] < 1.4f }
-    private fun PondSim.airBubbles() = (0 until PondParticles.BUBBLES).count { particles.bubLife[it] > 0f && particles.bubAir[it] }
-    private fun PondSim.waterBubbles() = (0 until PondParticles.BUBBLES).count { particles.bubLife[it] > 0f && !particles.bubAir[it] }
+    private fun PondSim.waterBubbles() = (0 until PondParticles.BUBBLES).count { particles.bubLife[it] > 0f }
     private fun PondSim.liveZs() = (0 until PondParticles.ZS).count { particles.zAge[it] > 0f && particles.zAge[it] < 2.6f }
 
     /** Steps until drops first appear (at most [max] frames); returns that frame's count. */
@@ -153,16 +152,17 @@ class PondSimTest {
         assertEquals(5, sim.firstSplash())
     }
 
-    @Test fun `the test alarm drains without a splash`() {
+    @Test fun `a ring empties the pond out of sight, so its end always refills from the floor`() {
         val sim = pond(idle)
         sim.frames(30)
-        sim.setState(TimerState(0L, 0L, now, 0L)) // idle -> ringing, total 0: DRAIN
-        var drops = 0
-        sim.frames(20) { drops = maxOf(drops, liveDrops()) }
-        assertEquals(0, drops)
-        assertTrue("the level is going down: ${sim.level}", sim.level < PondMath.IDLE_LEVEL - 0.05f)
-        sim.frames(240)
-        assertEquals(0f, sim.level, 1e-3f)
+        sim.setState(TimerState(0L, 0L, now, 0L)) // the test alarm: idle to ringing
+        assertEquals("no frame needed: the ringing screen is up", 0f, sim.level, 0f)
+        assertTrue("the duck is down with the water", sim.duckY >= sim.floorLimit - 1f)
+        sim.setState(idle)
+        sim.frames(2)
+        assertTrue("the refill starts low: ${sim.level}", sim.level < 0.1f)
+        sim.frames(600)
+        assertEquals(PondMath.IDLE_LEVEL, sim.level, 1e-3f)
     }
 
     @Test fun `five quick taps fill the droplet pool and never overflow it`() {
@@ -212,41 +212,12 @@ class PondSimTest {
         assertTrue("Z rises: $y0 -> ${sim.particles.zY[i]}", sim.particles.zY[i] < y0)
     }
 
-    @Test fun `ringing, the stranded duck celebrates with bubbles and hops`() {
-        val sim = pond(ringing)
-        sim.frames(1)
-        assertTrue("level 0 strands the duck: mean ${sim.meanY} vs floor limit ${sim.floorLimit}",
-            sim.meanY >= sim.floorLimit)
-        val x0 = sim.duckX
-        var air = 0
-        var wing = 0f
-        var beak = 0f
-        var highest = Float.MAX_VALUE
-        sim.frames(60 * 5) {
-            air = maxOf(air, airBubbles())
-            wing = maxOf(wing, pose.wing)
-            beak = maxOf(beak, pose.beak)
-            highest = minOf(highest, duckY)
-            // Air bubbles rise behind the duck (it faces right), never across its face.
-            for (b in 0 until PondParticles.BUBBLES) if (particles.bubLife[b] > 0f && particles.bubAir[b]) {
-                assertTrue("bubble $b behind the duck", particles.bubX[b] < duckX + 2.5f * 6f)
-            }
-        }
-        assertTrue("air bubbles", air >= 3)
-        assertTrue("wings flap: $wing", wing > 0.5f)
-        assertTrue("it quacks: $beak", beak > 0.3f)
-        assertTrue("a hop lifts it: ${sim.floorLimit - highest} px", sim.floorLimit - highest > 2.5f * 12f)
-        assertEquals("it stays where it landed", x0, sim.duckX, 2.5f * 2f)
-        assertEquals("no ambient water bubbles in a puddle", 0, sim.waterBubbles())
-    }
-
     @Test fun `when the water vanishes under it the duck drops onto the floor with a splash`() {
-        // A ring that arrives with water still in the pond (the clock stepped past the
-        // deadline): running -> ringing has no refill spring, so the level is 0 at once.
+        // The clock stepped past the deadline: nothing eases the level, so it is 0 at once.
         val sim = pond(halfway)
         sim.frames(30)
         val y0 = sim.duckY
-        sim.setState(ringing)
+        sim.setState(TimerState(now - 1L, 1_200_000L, 0L, 0L))
         var frame = -1
         var drops = 0
         for (f in 0 until 60) {
@@ -307,20 +278,10 @@ class PondSimTest {
     // ---- full pools ----------------------------------------------------------------------
 
     @Test fun `a full bubble pool spawns nothing and overwrites nothing`() {
-        val sim = pond(ringing)
-        sim.frames(1)
-        // Every slot holds a long-lived water bubble resting under the surface.
-        for (i in 0 until PondParticles.BUBBLES) {
-            sim.particles.bubLife[i] = 50f; sim.particles.bubAir[i] = false; sim.particles.bubY[i] = sim.floorY; sim.particles.bubR[i] = 1f
-        }
-        sim.frames(60 * 2) // the alarm dance would release air bubbles
-        assertEquals("no air bubble found a slot", 0, sim.airBubbles())
-        assertEquals(PondParticles.BUBBLES, sim.waterBubbles())
-
         val calm = pond(idle)
         calm.frames(1)
         for (i in 0 until PondParticles.BUBBLES) {
-            calm.particles.bubLife[i] = 50f; calm.particles.bubAir[i] = false; calm.particles.bubY[i] = calm.floorY; calm.particles.bubR[i] = 1f
+            calm.particles.bubLife[i] = 50f; calm.particles.bubY[i] = calm.floorY; calm.particles.bubR[i] = 1f
         }
         calm.frames(60 * 4) // ambient bubbles would rise every couple of seconds
         assertEquals(PondParticles.BUBBLES, calm.waterBubbles())
@@ -346,15 +307,6 @@ class PondSimTest {
         assertEquals(0.36f, paused.pose.eyeOpen, 0f)
         assertEquals(0.5f, paused.pose.lookY, 0f)
         assertEquals(0f, paused.pose.wing, 0f)
-
-        val ring = pond(ringing, reduced = true)
-        ring.step(0f, now)
-        assertEquals(0f, ring.level, 0f)
-        assertEquals(1f, ring.pose.eyeOpen, 0f)
-        assertEquals(0.45f, ring.pose.wing, 0f)
-        assertEquals(0.35f, ring.pose.beak, 0f)
-        assertEquals(-7f, ring.pose.rotation, 0f)
-        assertEquals(-1f, ring.pose.lookY, 0f)
 
         val calm = pond(idle, reduced = true)
         calm.step(0f, now)

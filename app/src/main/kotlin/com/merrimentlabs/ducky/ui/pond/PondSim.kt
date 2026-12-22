@@ -57,7 +57,9 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
     val clock: Float get() = time
 
     private fun layoutDerived() {
-        duckScale = min(dp(104f), width * 0.27f) / DuckPainter.WIDTH_UNITS
+        // A phone's duck, growing with the pond on a wide window as the clock beside it does.
+        val duckWidth = max(min(dp(104f), width * 0.27f), if (width < dp(600f)) 0f else min(width * 0.165f, height * 0.26f))
+        duckScale = duckWidth / DuckPainter.WIDTH_UNITS
         floorY = height - dp(8f)
         emptyY = height - dp(22f)
         fullY = (headerBottom - DuckPainter.TOP * duckScale + dp(14f)).coerceAtMost(emptyY - dp(48f))
@@ -117,10 +119,12 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         val next = PondMath.snapshot(state)
         val t = PondMath.classify(snap, next)
         if (t != PondTransition.NONE && pending != PondTransition.SNAP) pending = t
-        if (next.mood == PondMood.RINGING && mood != PondMood.RINGING) ringStart = time
+        val rings = next.mood == PondMood.RINGING && mood != PondMood.RINGING
         snap = next
         totalMillis = next.totalMillis
         mood = next.mood
+        // Out of sight behind the ringing screen, the water runs out at once.
+        if (rings && width > 0f) { offset = 0f; offsetVel = 0f; placeDuckAtRest(0f) }
     }
 
     // ---- level ----------------------------------------------------------------------------
@@ -194,9 +198,6 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
     private var blinkT = -1f
     private var nextBlink = 2f
     private var doubleBlinkAt = -1f
-    private var ringStart = 0f
-    private var lastCycle = -1
-    private var nextRingBubble = 0f
     private var nextZ = 1f
     private var nextAmbientBubble = 1.5f
     private var nextWakeRipple = 0f
@@ -339,7 +340,6 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
                 spring = PondMath.springFor(p)
                 when (p) {
                     PondTransition.ADD -> { offsetVel += 0.30f; splash(p) }
-                    PondTransition.DRAIN -> Unit
                     else -> deferredSplash = p
                 }
             }
@@ -362,16 +362,14 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
 
         // ---- water motion by mood ----
         val spT = when (mood) {
-            PondMood.IDLE -> 0.55f
+            PondMood.IDLE, PondMood.RINGING -> 0.55f
             PondMood.RUNNING -> 1.0f
             PondMood.PAUSED -> 0.22f
-            PondMood.RINGING -> 0.9f
         }
         val amT = when (mood) {
-            PondMood.IDLE -> 0.70f
+            PondMood.IDLE, PondMood.RINGING -> 0.70f
             PondMood.RUNNING -> 1.0f
             PondMood.PAUSED -> 0.38f
-            PondMood.RINGING -> 0.65f
         }
         val sm = PondMath.smoothing(dt, 0.9f)
         speedF = PondMath.lowPass(speedF, spT, sm)
@@ -398,9 +396,9 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
 
         stepDuck(dt)
         particles.stepDropsAndRipples(dt)
-        if (mood != PondMood.RINGING && time >= nextAmbientBubble && floorY - meanY > dp(60f)) {
+        if (time >= nextAmbientBubble && floorY - meanY > dp(60f)) {
             nextAmbientBubble = time + if (mood == PondMood.PAUSED) rand(4f, 8f) else rand(1.2f, 3.4f)
-            particles.spawnWaterBubble()
+            particles.spawnBubble()
         }
         particles.stepBubblesAndZs(dt, time)
         visitors.step(dt, this)
@@ -514,7 +512,6 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         carried = slide >= 0.5f || (coasting >= 0.5f && carried)
         if (anchor > 0f) homeOffset += (duckX - wander - homeOffset) * anchor
         var targetX = (wander + homeOffset).coerceIn(lo, hi)
-        if (mood == PondMood.RINGING) targetX = duckX // stranded: it stays where it landed
         targetX = dodge(targetX, lo, hi, min(meanY, floorLimit))
 
         // Walls: the pond's edges, and the readout's side while the water is at its height and
@@ -641,7 +638,7 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
     private var actRotation = 0f
     private var breathe = 0f
 
-    /** The small charming things: looking around, paddling, ruffling, and the alarm dance. */
+    /** The small charming things: looking around, paddling, ruffling, dozing. */
     private fun behave(dt: Float, floating: Boolean) {
         actRotation = 0f
         breathe = 0f
@@ -651,36 +648,6 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         lookY = 0.15f
 
         when (mood) {
-            PondMood.RINGING -> {
-                act = Act.NONE
-                val c = time - ringStart
-                // Settle a beat after landing, then perk up and celebrate on a loop.
-                if (c < 0.35f) {
-                    lookY = 0.6f
-                } else {
-                    val cycleLen = 1.7f
-                    val cc = (c - 0.35f) % cycleLen
-                    val n = ((c - 0.35f) / cycleLen).toInt()
-                    lookX = 0.35f; lookY = -1f
-                    actRotation = -7f
-                    if (cc < 1.1f) {
-                        val env = sin(PI.toFloat() * (cc / 1.1f)).coerceAtLeast(0f)
-                        wing = 0.25f + 0.85f * env * (0.5f - 0.5f * cos(TWO_PI * 7.5f * cc))
-                        actRotation += 7f * env * sin(TWO_PI * 4.2f * cc)
-                        if (cc < 0.3f) beak = sin(PI.toFloat() * cc / 0.3f)
-                        if (time >= nextRingBubble) {
-                            nextRingBubble = time + rand(0.08f, 0.16f)
-                            particles.spawnAirBubble()
-                        }
-                    } else {
-                        wing = 0.25f
-                    }
-                    if (n != lastCycle) {
-                        lastCycle = n
-                        if (n % 2 == 1) duckVy -= dp(300f) // a hop every other burst
-                    }
-                }
-            }
             PondMood.PAUSED -> {
                 act = Act.NONE
                 breathe = 0.025f * sin(time * TWO_PI * 0.28f)
@@ -688,7 +655,6 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
                 if (time >= nextZ) { nextZ = time + 2.3f; particles.spawnZ() }
             }
             else -> {
-                lastCycle = -1
                 if (act == Act.NONE && time >= nextAct) {
                     val roll = rng.nextFloat()
                     act = when {
@@ -751,10 +717,8 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         }
         if (pokeT >= 0f) {
             pokeT += dt
-            if (mood != PondMood.RINGING) {
-                lookX = if ((pokeX - duckX) * pose.facing >= 0f) 1f else -1f
-                lookY = 0.4f
-            }
+            lookX = if ((pokeX - duckX) * pose.facing >= 0f) 1f else -1f
+            lookY = 0.4f
             if (pokeT > 1.1f) pokeT = -1f
         }
         val ws = PondMath.smoothing(dt, 0.035f)
@@ -871,7 +835,6 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         pose.squash = 0f
         when (mood) {
             PondMood.PAUSED -> { pose.eyeOpen = 0.36f; pose.lookX = 0.25f; pose.lookY = 0.5f; pose.wing = 0f; pose.beak = 0f }
-            PondMood.RINGING -> { pose.eyeOpen = 1f; pose.lookX = 0.35f; pose.lookY = -1f; pose.wing = 0.45f; pose.beak = 0.35f; pose.rotation = -7f }
             else -> { pose.eyeOpen = 1f; pose.lookX = 0.25f; pose.lookY = 0.15f; pose.wing = 0f; pose.beak = 0f }
         }
         particles.clear()

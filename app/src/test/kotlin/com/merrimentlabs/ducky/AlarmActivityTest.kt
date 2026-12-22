@@ -3,6 +3,9 @@ package com.merrimentlabs.ducky
 import android.content.Context
 import android.os.Looper
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -123,7 +126,6 @@ class AlarmActivityTest {
         ringing(total = 90_000L)
         launch()
         rule.awaitNode { onNodeWithText("Time's up") }
-        rule.onNodeWithText("0:00").assertExists()
         // "1:30 timer · ringing for 0:05": the elapsed part depends on the clock, the rest not.
         rule.awaitNode { onNodeWithText("1:30 timer · ringing for", substring = true) }
         rule.awaitNode { onNodeWithContentDescription("Stop alarm") }.assertIsEnabled()
@@ -135,6 +137,30 @@ class AlarmActivityTest {
         ringing(total = 0L)
         launch()
         rule.awaitNode { onNodeWithText("Test alarm · ringing for", substring = true) }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun `on a tablet the two answers sit side by side, one more minute first`() {
+        ringing(total = 60_000L)
+        launch()
+        val stop = rule.awaitNode { onNodeWithContentDescription("Stop alarm") }.getUnclippedBoundsInRoot()
+        val extend = rule.onNodeWithContentDescription("Add one more minute").getUnclippedBoundsInRoot()
+        assertEquals(stop.top.value, extend.top.value, 0.5f)
+        assertTrue("$extend before $stop", extend.right < stop.left)
+        assertEquals(stop.width.value, extend.width.value, 0.5f)
+        assertTrue("reachable without scrolling: $stop", stop.bottom <= 800.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h320dp", fontScale = 2f)
+    fun `in the smallest window at the largest text both answers are on screen`() {
+        ringing(total = 60_000L)
+        launch()
+        for (answer in listOf("Stop alarm", "Add one more minute")) {
+            val box = rule.awaitNode { onNodeWithContentDescription(answer) }.getUnclippedBoundsInRoot()
+            assertTrue("$answer at $box", box.top >= 0.dp && box.bottom <= 320.dp && box.width >= 48.dp)
+        }
     }
 
     @Test

@@ -22,12 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -52,6 +51,9 @@ import kotlin.math.abs
 /** A window the apps are built for, in dp. [dpi] sets how sharp its picture is. */
 enum class PictureWindow(val label: String, val widthDp: Int, val heightDp: Int, val dpi: Int) {
     PHONE("phone", 412, 915, 320),
+
+    /** A phone on its side, or a split screen: the least height a window gets. */
+    PHONE_LANDSCAPE("phone-landscape", 915, 412, 240),
 
     /** A small phone, where large text runs out of room first. */
     SMALL_PHONE("small-phone", 360, 740, 320),
@@ -112,6 +114,12 @@ class PictureStage(val rule: ComposeTestRule, val look: Look) : AutoCloseable {
     var activity: Activity? = null
         private set
 
+    /** How long the screen plays, in the app's own time, before its picture is taken. */
+    var settle: Long = SETTLE_MS
+
+    /** Set by a screen that loads images on other threads: the picture waits until nothing changes. */
+    var loadsImages = false
+
     fun setContent(content: @Composable () -> Unit) {
         val scenario = ActivityScenario.launch(ComponentActivity::class.java)
         scenarios += scenario
@@ -147,18 +155,24 @@ class PictureStage(val rule: ComposeTestRule, val look: Look) : AutoCloseable {
     fun waitFor(matcher: SemanticsMatcher) =
         waitFor(matcher.description) { rule.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
 
-    fun waitForText(text: String) = waitFor(hasText(text, substring = true))
+    fun waitForText(text: String, ignoreCase: Boolean = false) = waitFor(hasText(text, substring = true, ignoreCase = ignoreCase))
+
+    /** Waits for something read as any of [descriptions]. */
+    fun waitForLabel(vararg descriptions: String) =
+        waitFor(descriptions.map { hasContentDescription(it, substring = true) }.reduce { a, b -> a or b })
 
     fun tap(text: String) {
-        waitForText(text)
-        rule.onAllNodesWithText(text, substring = true).onFirst().performClick()
-        advance(SETTLE_MS)
+        press(hasText(text, substring = true) and hasClickAction())
     }
 
     fun tapLabel(description: String) {
-        val matcher = hasContentDescription(description, substring = true)
+        press(hasContentDescription(description, substring = true) and hasClickAction())
+    }
+
+    /** The control's own click, without a finger: a touch would leave its ripple in the picture. */
+    private fun press(matcher: SemanticsMatcher) {
         waitFor(matcher)
-        rule.onAllNodes(matcher).onFirst().performClick()
+        rule.onAllNodes(matcher).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         advance(SETTLE_MS)
     }
 
@@ -178,7 +192,7 @@ class PictureStage(val rule: ComposeTestRule, val look: Look) : AutoCloseable {
     companion object {
         const val FRAME_MS = 16L
         const val SETTLE_MS = 800L
-        private const val WAIT_SECONDS = 20L
+        private const val WAIT_SECONDS = 60L
         private const val MAX_SCROLLS = 3
     }
 }
@@ -214,8 +228,8 @@ object PictureKit {
                 shot.show(stage)
                 // Some drawing only starts once a first frame has told it its size.
                 screenshot()
-                stage.advance(PictureStage.SETTLE_MS)
-                compare(shot.file(look), screenshot())
+                stage.advance(stage.settle)
+                compare(shot.file(look), if (stage.loadsImages) steady(stage) else screenshot())
             }
         } finally {
             TimeZone.setDefault(zone)
@@ -233,6 +247,25 @@ object PictureKit {
         if (RECORDING) strays.forEach { File(DIR, it).delete() }
         else if (strays.isNotEmpty()) throw AssertionError("Pictures no shot draws: $strays. Delete them, or run ./gradlew :app:recordPictures.")
     }
+
+    /** The screen once it has drawn the same several times in a row, with other threads given time between. */
+    private fun steady(stage: PictureStage): Bitmap {
+        var last = screenshot()
+        var same = 0
+        repeat(STEADY_TRIES) {
+            Thread.sleep(STEADY_WAIT_MS)
+            stage.advance(PictureStage.FRAME_MS)
+            val next = screenshot()
+            same = if (differing(last, next) == 0) same + 1 else 0
+            if (same == STEADY_RUNS) return next
+            last = next
+        }
+        error("The screen never stopped changing")
+    }
+
+    private const val STEADY_RUNS = 4
+    private const val STEADY_TRIES = 200
+    private const val STEADY_WAIT_MS = 60L
 
     private fun compare(name: String, now: Bitmap) {
         val file = File(DIR, name)
@@ -276,10 +309,11 @@ object PictureKit {
         val canvas = scene.beginRecording()
         canvas.drawColor(Color.WHITE)
         for (root in roots) {
-            val params = root.layoutParams as? WindowManager.LayoutParams
-            val dialog = root !== display && params != null && params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0
-            if (dialog) canvas.drawColor(Color.argb((params!!.dimAmount * 255).toInt(), 0, 0, 0))
-            val (x, y) = if (root === display || params == null) 0 to 0 else position(root, params, width, height)
+            val params = (root.layoutParams as? WindowManager.LayoutParams)?.takeIf { root !== display }
+            if (params != null && params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0) {
+                canvas.drawColor(Color.argb((params.dimAmount * 255).toInt(), 0, 0, 0))
+            }
+            val (x, y) = if (params == null) 0 to 0 else position(root, params, width, height)
             canvas.save()
             canvas.translate(x.toFloat(), y.toFloat())
             root.draw(canvas)

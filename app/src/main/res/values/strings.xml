@@ -34,7 +34,6 @@
     <string name="hint_idle">Add time to start</string>
     <string name="hint_running">Tap to pause</string>
     <string name="hint_paused">Paused · tap to resume</string>
-    <string name="hint_ringing">Ringing…</string>
 
     <!-- Alarm screen -->
     <string name="ringing_status">%1$s timer · ringing for %2$s</string>
@@ -85,7 +84,6 @@
     <string name="a11y_add_time">Add %1$s</string>
     <string name="a11y_remaining">%1$s remaining</string>
     <string name="a11y_paused_remaining">Timer paused, %1$s remaining</string>
-    <string name="a11y_ringing">Timer ringing</string>
     <string name="a11y_no_timer">No timer set</string>
     <string name="a11y_pause_timer">Pause timer</string>
     <string name="a11y_resume_timer">Resume timer</string>

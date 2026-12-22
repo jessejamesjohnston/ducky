@@ -3,6 +3,7 @@ package com.merrimentlabs.ducky
 import android.Manifest
 import android.app.Application
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.merrimentlabs.ducky.ui.AppStyle
 import com.merrimentlabs.pictures.Look
 import com.merrimentlabs.pictures.PictureKit
 import com.merrimentlabs.pictures.PictureStage
@@ -53,17 +54,31 @@ class DuckyPicturesTest(@Suppress("unused") private val file: String, private va
         TimerStore.clearTimer(context)
         TimerStore.setStyle(context, TimerStore.DEFAULT_STYLE)
         TimerStore.setSeedColor(context, TimerStore.DEFAULT_SEED)
+        TimerStore.setHighContrast(context, false)
     }
 
     @Test fun picture() = PictureKit.check(rule, shot, look)
 
     companion object {
         private const val MINUTE = 60_000L
+        /** The duck has landed and is in its first burst of celebration. */
+        private const val LANDED = 2_300L
         private val FOLD = Look(PictureWindow.FOLD)
 
         private fun PictureStage.timer(save: suspend () -> Unit) {
             runBlocking { save() }
             launch<MainActivity>()
+        }
+
+        private fun PictureStage.alarm(at: Long, style: AppStyle = AppStyle.MOUNTAIN_VIEW) {
+            runBlocking {
+                TimerStore.setStyle(context, style.key)
+                TimerStore.setTimer(context, System.currentTimeMillis(), 5 * MINUTE)
+                TimerStore.setRinging(context, System.currentTimeMillis() - 4_000)
+            }
+            launch<AlarmActivity>()
+            waitForText("ringing for", ignoreCase = true)
+            settle = at
         }
 
         private val SHOTS = listOf(
@@ -88,15 +103,25 @@ class DuckyPicturesTest(@Suppress("unused") private val file: String, private va
                     TimerStore.setRinging(context, System.currentTimeMillis() - 4_000)
                 }
                 waitForText("Stop")
+                settle = LANDED
             },
-            Shot("alarm", "ringing", Look.EVERY + FOLD) {
-                runBlocking {
-                    TimerStore.setTimer(context, System.currentTimeMillis(), 5 * MINUTE)
-                    TimerStore.setRinging(context, System.currentTimeMillis() - 4_000)
-                }
-                launch<AlarmActivity>()
-                waitForText("ringing")
+            Shot("alarm", "ringing", Look.EVERY + FOLD) { alarm(LANDED) },
+            Shot("alarm", "london", Look.BRIEF) { alarm(LANDED, AppStyle.LONDON) },
+            Shot("alarm", "beijing", Look.BRIEF) { alarm(LANDED, AppStyle.BEIJING) },
+            Shot("alarm", "high-contrast", Look.PHONE) {
+                runBlocking { TimerStore.setHighContrast(context, true) }
+                alarm(LANDED)
             },
+            // Phone landscape and a split screen: the least height the alarm gets.
+            Shot("alarm", "short", listOf(Look(PictureWindow.PHONE_LANDSCAPE), Look(PictureWindow.PHONE_LANDSCAPE, fontScale = 2f))) { alarm(LANDED) },
+            Shot("timer", "running-short", listOf(Look(PictureWindow.PHONE_LANDSCAPE))) {
+                timer { TimerStore.setTimer(context, System.currentTimeMillis() + 14 * MINUTE + 25_000, 20 * MINUTE) }
+                waitForText("Tap to pause")
+            },
+        ) + listOf(200L, 500L, 700L, 900L, 1_100L, 1_400L).map { at ->
+            // The arrival, moment by moment: water, leap, landing.
+            Shot("arrival", at.toString().padStart(4, '0'), listOf(Look(PictureWindow.PHONE))) { alarm(at) }
+        } + listOf(
             Shot("settings", "top", Look.EVERY + FOLD) {
                 timer { }
                 waitForText("Add time to start")

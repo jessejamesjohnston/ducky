@@ -9,7 +9,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/** What the pond is doing, derived only from persisted state (never from the clock). */
+/**
+ * What the pond is doing, derived only from persisted state (never from the clock). While RINGING the
+ * pond isn't drawn (the arrival is, see [Arrival]); it empties, ready to refill when the ring ends.
+ */
 enum class PondMood { IDLE, RUNNING, PAUSED, RINGING }
 
 /**
@@ -31,8 +34,6 @@ enum class PondTransition {
     STOP,
     /** +1 min while ringing: a full, bouncy refill. */
     EXTEND,
-    /** Idle to ringing with no countdown (Settings test alarm): a quick drain. */
-    DRAIN,
 }
 
 /** The fields of [TimerState] that shape the pond. */
@@ -91,7 +92,6 @@ object PondMath {
             (p == PondMood.RUNNING || p == PondMood.PAUSED) && n == PondMood.IDLE -> PondTransition.CANCEL
             p == PondMood.RINGING && n == PondMood.IDLE -> PondTransition.STOP
             p == PondMood.RINGING && n == PondMood.RUNNING -> PondTransition.EXTEND
-            p == PondMood.IDLE && n == PondMood.RINGING -> PondTransition.DRAIN
             p == PondMood.IDLE && n == PondMood.RUNNING -> PondTransition.ADD
             (p == PondMood.RUNNING || p == PondMood.PAUSED) && n == PondMood.RUNNING &&
                 next.totalMillis > prev.totalMillis -> PondTransition.ADD
@@ -104,7 +104,6 @@ object PondMath {
         PondTransition.CANCEL -> SpringSpec(stiffness = 34f, dampingRatio = 0.36f)
         PondTransition.EXTEND -> SpringSpec(stiffness = 40f, dampingRatio = 0.40f)
         PondTransition.STOP -> SpringSpec(stiffness = 12f, dampingRatio = 0.90f)
-        PondTransition.DRAIN -> SpringSpec(stiffness = 26f, dampingRatio = 1.0f)
         PondTransition.NONE, PondTransition.SNAP -> SpringSpec(stiffness = 40f, dampingRatio = 1.0f)
     }
 

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -43,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +66,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -189,8 +193,6 @@ internal fun TimerScreen(
 
     val onToggle = { haptic(); TimerController.requestTogglePause(context) }
     val onCancel = { haptic(); TimerController.requestCancel(context) }
-    val onStop = { haptic(); TimerController.requestStopRing(context, s.ringingSinceMillis) }
-    val onExtend = { haptic(); TimerController.requestExtendRing(context, s.ringingSinceMillis) }
 
     PondScreen(
         s = s,
@@ -232,8 +234,6 @@ internal fun TimerScreen(
         onToggle = onToggle,
         onIncrement = ::onIncrement,
         onCancel = onCancel,
-        onStop = onStop,
-        onExtend = onExtend,
     )
 }
 
@@ -295,8 +295,6 @@ private fun PondScreen(
     onToggle: () -> Unit,
     onIncrement: (Int) -> Unit,
     onCancel: () -> Unit,
-    onStop: () -> Unit,
-    onExtend: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
     val scheme = MaterialTheme.colorScheme
@@ -310,6 +308,23 @@ private fun PondScreen(
         press.interactions.collect { i ->
             if (i is PressInteraction.Press) sim.poke(i.pressPosition.x + sim.areaLeft)
         }
+    }
+
+    if (s.isRinging) {
+        // The pond hears of the ring though it isn't drawn: when the ring ends, it refills from empty.
+        SideEffect { sim.setState(s) }
+        RingingScreen(s, seed, highContrast) {
+            Column(Modifier.windowTopInset()) {
+                Header(style, onSettings)
+                blocker?.let {
+                    AlarmBlockedBanner(
+                        it, style, askingNotifications, askAgain, onFix = { onFix(it) }, onDismiss = onDismissBlocker,
+                        explaining = explainingNotifications, onContinue = onContinueAsk,
+                    )
+                }
+            }
+        }
+        return
     }
 
     val pondArea: @Composable (Modifier, Boolean) -> Unit = { mod, besideControls ->
@@ -338,7 +353,7 @@ private fun PondScreen(
                 // The press ripple is replaced by the pond's own splash, so keyboard focus
                 // (Tab on a Googlebook) needs its own visible mark.
                 val focused by press.collectIsFocusedAsState()
-                Box(
+                BoxWithConstraints(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -363,7 +378,7 @@ private fun PondScreen(
                             onClick = onToggle,
                         )
                 ) {
-                    PondReadout(sim, colors, style, remaining, running, paused, s.isRinging, context)
+                    PondReadout(sim, colors, style, clockSize(maxWidth, maxHeight), remaining, running, paused, context)
                 }
             }
         }
@@ -372,9 +387,8 @@ private fun PondScreen(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val twoPane = maxWidth >= 600.dp && maxWidth > maxHeight
         if (twoPane) {
-            // Tall panes (big tablets, desktop windows) get bigger buttons, so the controls
-            // don't sit as a small cluster in a large empty half. Phone landscape is unchanged.
-            val grow = controlsGrowth(maxHeight)
+            val column = maxHeight >= COLUMN_FROM
+            val columnWidth = controlsColumnWidth(maxWidth)
             Box(modifier = Modifier.fillMaxSize()) {
                 // The header's cog, at the window's top end over the controls: same row height and
                 // inset as the header (10 dp down, 24 dp in). Tab follows placement order, so it is
@@ -391,7 +405,17 @@ private fun PondScreen(
                 )
                 Row(modifier = Modifier.fillMaxSize()) {
                     pondArea(Modifier.weight(1f).fillMaxHeight(), true)
-                    Box(
+                    // On a tablet or a laptop the pond takes the room and the buttons fill a
+                    // column beside it, under the cog. A phone in landscape splits in half.
+                    if (column) ControlsColumn(
+                        increments, running, paused, context, onIncrement, onCancel,
+                        Modifier
+                            .windowTopInset()
+                            .navigationBarsPadding()
+                            .padding(start = 24.dp, end = 24.dp, top = 68.dp, bottom = 24.dp)
+                            .width(columnWidth)
+                            .fillMaxHeight(),
+                    ) else Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .weight(1f)
@@ -401,7 +425,7 @@ private fun PondScreen(
                             .padding(end = 8.dp)
                     ) {
                         Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                            Controls(increments, running, paused, s, context, onIncrement, onCancel, onStop, onExtend, grow)
+                            Controls(increments, running, paused, context, onIncrement, onCancel)
                         }
                     }
                 }
@@ -420,12 +444,23 @@ private fun PondScreen(
                         .navigationBarsPadding()
                         .padding(top = 12.dp)
                 ) {
-                    Controls(increments, running, paused, s, context, onIncrement, onCancel, onStop, onExtend, grow)
+                    Controls(increments, running, paused, context, onIncrement, onCancel, grow)
                 }
             }
         }
     }
 }
+
+/** The clock on a phone. */
+private val CLOCK = 76.dp
+
+/**
+ * How tall the clock's digits are set for the pond they sit in: as on a phone up to 600 dp wide,
+ * then growing with the window, so the time left reads from across the kitchen. The width leaves
+ * the duck room beside "14:25"; the height leaves water above and below.
+ */
+internal fun clockSize(width: Dp, height: Dp): Dp =
+    if (width < 600.dp) CLOCK else minOf(width * 0.20f, height * 0.34f, 240.dp).coerceAtLeast(CLOCK)
 
 /**
  * Time and hint, drawn twice: once in the sky's ink clipped above the water, once in the
@@ -436,16 +471,15 @@ private fun PondReadout(
     sim: PondSim,
     colors: PondColors,
     style: AppStyle,
+    clockSize: Dp,
     remaining: Long,
     running: Boolean,
     paused: Boolean,
-    ringing: Boolean,
     context: android.content.Context,
 ) {
     val spokenTime = when {
         paused -> stringResource(R.string.a11y_paused_remaining, TimerMath.speakClock(context, remaining))
         running -> stringResource(R.string.a11y_remaining, TimerMath.speakClock(context, remaining))
-        ringing -> stringResource(R.string.a11y_ringing)
         else -> stringResource(R.string.a11y_no_timer)
     }
     val hint = stringResourceStyled(
@@ -453,7 +487,6 @@ private fun PondReadout(
             when {
                 paused -> R.string.hint_paused
                 running -> R.string.hint_running
-                ringing -> R.string.hint_ringing
                 else -> R.string.hint_idle
             }
         ),
@@ -466,9 +499,9 @@ private fun PondReadout(
             sim.setReadoutBounds(p.x, p.y, it.size.width.toFloat(), it.size.height.toFloat())
         }
     ) {
-        ReadoutLayer(clock, hint, style, colors.inkAbove, colors.inkAboveSoft, spokenTime,
+        ReadoutLayer(clock, hint, style, clockSize, colors.inkAbove, colors.inkAboveSoft, spokenTime,
             Modifier.pondInk(sim, above = true))
-        ReadoutLayer(clock, hint, style, colors.inkUnder, colors.inkUnder, null,
+        ReadoutLayer(clock, hint, style, clockSize, colors.inkUnder, colors.inkUnder, null,
             Modifier.pondInk(sim, above = false).clearAndSetSemantics { })
     }
 }
@@ -478,11 +511,13 @@ private fun ReadoutLayer(
     clock: String,
     hint: String,
     style: AppStyle,
+    clockSize: Dp,
     ink: Color,
     softInk: Color,
     spokenTime: String?,
     modifier: Modifier,
 ) {
+    val hintGrowth = (clockSize / CLOCK).coerceIn(1f, 1.6f)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         // One line, as big as the pond allows up to the full size: a short window (split screen
         // beside a recipe) at large text squeezed the pond until a fixed-size clock was clipped
@@ -498,7 +533,9 @@ private fun ReadoutLayer(
             softWrap = false,
             autoSize = TextAutoSize.StepBased(
                 minFontSize = 20.sp,
-                maxFontSize = if (style.clockFont == FontFamily.Monospace) 62.sp else 76.sp,
+                // In a phone's pond the clock follows the text size; past that it follows the window.
+                maxFontSize = with(LocalDensity.current) { maxOf(clockSize.toSp().value, CLOCK.value) }.sp *
+                    (if (style.clockFont == FontFamily.Monospace) 0.82f else 1f),
             ),
             modifier = Modifier.weight(1f, fill = false).then(
                 if (spokenTime != null) Modifier.semantics { contentDescription = spokenTime }
@@ -508,6 +545,8 @@ private fun ReadoutLayer(
         Text(
             text = hint,
             style = MaterialTheme.typography.titleMedium,
+            fontSize = MaterialTheme.typography.titleMedium.fontSize * hintGrowth,
+            lineHeight = MaterialTheme.typography.titleMedium.lineHeight * hintGrowth,
             fontFamily = style.labelFont,
             color = softInk,
         )

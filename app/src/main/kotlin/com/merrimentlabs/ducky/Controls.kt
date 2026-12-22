@@ -37,36 +37,18 @@ import androidx.compose.ui.unit.sp
 import com.merrimentlabs.ducky.ui.LocalAppStyle
 import kotlin.math.roundToInt
 
-/**
- * The button block under the pond. Idle/running/paused: quick-add row over
- * Cancel. Ringing: the same two outcomes every other surface offers (equal
- * "+1 min" and Stop tiles), so the foreground app is never the one
- * place the alarm can't be silenced without opening the shade.
- */
+/** The button block under the pond: the quick-add row over Cancel. */
 @Composable
 internal fun Controls(
     increments: List<Int>,
     running: Boolean,
     paused: Boolean,
-    state: TimerState,
     context: android.content.Context,
     onIncrement: (Int) -> Unit,
     onCancel: () -> Unit,
-    onStop: () -> Unit,
-    onExtend: () -> Unit,
-    /** 0 = the phone size, 1 = the largest (see [controlsGrowth]). The alarm actions keep their
-     *  size: they match the alarm screen's. */
+    /** 0 = the phone size, 1 = the largest (see [stackedGrowth]). */
     grow: Float = 0f,
 ) {
-    if (state.isRinging) {
-        AlarmActions(
-            enabled = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            onExtend = onExtend,
-            onStop = onStop,
-        )
-        return
-    }
     fun grown(from: Int, to: Int) = (from + (to - from) * grow).roundToInt()
     Row(
         horizontalArrangement = Arrangement.spacedBy(grown(10, 16).dp),
@@ -100,14 +82,53 @@ internal fun Controls(
 }
 
 /**
- * How much the two-pane controls grow with the pane's height: 0 up to [GROW_FROM] (every phone in
- * landscape), 1 from [GROW_TO] (a desktop window, a big tablet), linear between.
+ * The same buttons as one column that fills its height, beside the pond on a tablet or a laptop:
+ * large enough to hit with a wet hand and to read from the other side of the kitchen, with no
+ * empty half beside the water.
  */
-internal fun controlsGrowth(paneHeight: Dp): Float =
-    ((paneHeight - GROW_FROM) / (GROW_TO - GROW_FROM)).coerceIn(0f, 1f)
+@Composable
+internal fun ControlsColumn(
+    increments: List<Int>,
+    running: Boolean,
+    paused: Boolean,
+    context: android.content.Context,
+    onIncrement: (Int) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        increments.forEach { seconds ->
+            ChunkyButton(
+                label = TimerMath.formatAddIncrement(context, seconds),
+                spokenLabel = stringResource(
+                    R.string.a11y_add_time, TimerMath.speakDuration(context, seconds.toLong())
+                ),
+                emphasized = true,
+                enabled = true,
+                heightDp = null,
+                fontSize = 40,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                onClick = { onIncrement(seconds) }
+            )
+        }
+        ChunkyButton(
+            label = stringResource(R.string.action_cancel),
+            spokenLabel = stringResource(R.string.a11y_cancel_timer),
+            emphasized = false,
+            enabled = running || paused,
+            heightDp = null,
+            fontSize = 26,
+            modifier = Modifier.fillMaxWidth().weight(0.7f),
+            onClick = onCancel
+        )
+    }
+}
 
-internal val GROW_FROM = 480.dp
-internal val GROW_TO = 900.dp
+/** From this height a window beside the pond has room for [ControlsColumn]; a phone in landscape doesn't. */
+internal val COLUMN_FROM = 480.dp
+
+/** The column's width: about a third of the window, never thinner than a phone's thumb room. */
+internal fun controlsColumnWidth(window: Dp): Dp = (window * 0.30f).coerceIn(264.dp, 420.dp)
 
 /**
  * The stacked layout's growth with the window's width: 0 below [STACKED_GROW_FROM] (every phone
@@ -120,38 +141,6 @@ internal val STACKED_GROW_FROM = 600.dp
 internal val STACKED_GROW_TO = 760.dp
 /** The stacked controls' widest, fully grown (520 dp on phones). */
 internal val STACKED_MAX_WIDTH = 720.dp
-
-/** Shared alarm actions: identical geometry and order on both app surfaces. */
-@Composable
-internal fun AlarmActions(
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    onExtend: () -> Unit,
-    onStop: () -> Unit,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ChunkyButton(
-            label = stringResource(R.string.action_extend),
-            spokenLabel = stringResource(R.string.a11y_extend_alarm),
-            emphasized = false,
-            enabled = enabled,
-            heightDp = 72,
-            fontSize = 20,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onExtend,
-        )
-        ChunkyButton(
-            label = stringResource(R.string.action_stop),
-            spokenLabel = stringResource(R.string.a11y_stop_alarm),
-            emphasized = true,
-            enabled = enabled,
-            heightDp = 72,
-            fontSize = 20,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onStop,
-        )
-    }
-}
 
 /** [text] in capitals when the style shouts its labels. */
 internal fun stringResourceStyled(text: String, caps: Boolean) =
@@ -167,10 +156,13 @@ fun ChunkyButton(
     label: String,
     emphasized: Boolean,
     enabled: Boolean,
-    heightDp: Int,
+    /** Null leaves the height to [modifier]. */
+    heightDp: Int?,
     fontSize: Int,
     modifier: Modifier = Modifier,
     spokenLabel: String? = null,
+    /** Over the pond's water, where a tint or an outline would sink into it: always a solid fill. */
+    onWater: Boolean = false,
     onClick: () -> Unit,
 ) {
     val style = LocalAppStyle.current
@@ -186,6 +178,8 @@ fun ChunkyButton(
             )
         else null
     val bg = when {
+        onWater && emphasized -> MaterialTheme.colorScheme.primary
+        onWater -> MaterialTheme.colorScheme.surface
         style.outlined -> Color.Transparent
         !enabled -> MaterialTheme.colorScheme.surface
         emphasized && style.vividButtons -> MaterialTheme.colorScheme.primary
@@ -193,6 +187,8 @@ fun ChunkyButton(
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
     val fg = when {
+        onWater && !emphasized -> MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.5f)
+        onWater -> MaterialTheme.colorScheme.onPrimary.copy(alpha = if (enabled) 1f else 0.6f)
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         style.outlined -> if (emphasized) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.onSurface
@@ -209,7 +205,7 @@ fun ChunkyButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(heightDp.dp)
+            .then(if (heightDp != null) Modifier.height(heightDp.dp) else Modifier)
             .focusRing(shape, if (bg.alpha == 0f) focusRingColor() else focusRingColor(bg))
             .clip(shape)
             .let { m -> if (gradient != null) m.background(gradient) else m.background(bg) }

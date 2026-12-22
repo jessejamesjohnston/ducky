@@ -97,7 +97,6 @@ class PondDrawTest {
     /** [fill] of a 20-minute timer left; the level drains about 0.1% per real second. */
     private fun running(fill: Float) = TimerState(now() + (1_200_000L * fill).toLong(), 1_200_000L, 0L, 0L)
     private fun paused(fill: Float) = TimerState(0L, 1_200_000L, 0L, (1_200_000L * fill).toLong())
-    private fun ringing() = TimerState(0L, 1_200_000L, now(), 0L)
 
     private fun show(
         c: PondColors,
@@ -267,17 +266,6 @@ class PondDrawTest {
         assertTrue("$drawn of $live drops painted in the droplet color", drawn >= live / 2)
     }
 
-    @Test fun `ringing, the pond is drained and bubbles rise behind the duck`() {
-        val c = colors()
-        show(c, ringing())
-        val px = settle(50)
-        val x = clearColumn()
-        assertTrue("sky at mid-height", near(px[x, px.height / 2], c.sky, 0.02f))
-        assertTrue("air bubbles", (0 until PondParticles.BUBBLES).any { sim.particles.bubLife[it] > 0f && sim.particles.bubAir[it] })
-        assertTrue("the duck sits on the floor", sim.duckY + DuckPainter.BOTTOM * sim.duckScale > sim.height - 30 * density)
-        assertTrue(yellowNearDuck(px) > 100)
-    }
-
     @Test fun `paused, the pond draws with sleepy Zs, a drowsy duck and rising bubbles`() {
         val c = colors()
         show(c, paused(0.6f))
@@ -290,7 +278,7 @@ class PondDrawTest {
         // Ambient bubbles rise through the deep water too.
         rule.pump(200)
         capture()
-        assertTrue("water bubbles", (0 until PondParticles.BUBBLES).any { sim.particles.bubLife[it] > 0f && !sim.particles.bubAir[it] })
+        assertTrue("water bubbles", (0 until PondParticles.BUBBLES).any { sim.particles.bubLife[it] > 0f })
     }
 
     @Test fun `high contrast draws an ink outline around the duck and a line on the surface`() {
@@ -460,12 +448,12 @@ class PondDrawTest {
 
     @Test fun `starting under reduced motion never registers the sensor`() {
         val sm = addAccelerometer()
-        show(colors(), ringing(), still = true)
+        show(colors(), paused(0.5f), still = true)
         capture()
         stillPolls(3)
         assertTrue(shadowOf(sm).listeners.isEmpty())
-        assertEquals(0f, sim.level, 0f)
-        assertEquals(-7f, sim.pose.rotation, 0f)
+        assertEquals(0.5f, sim.level, 0f)
+        assertEquals("dozing", 0.36f, sim.pose.eyeOpen, 0f)
     }
 
     /** The still pond re-derives its level every 200 ms: [n] polls' worth of test frames, with room. */

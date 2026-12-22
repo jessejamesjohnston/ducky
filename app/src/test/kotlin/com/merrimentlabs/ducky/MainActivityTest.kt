@@ -215,8 +215,8 @@ class MainActivityTest {
         grantNotifications()
         val session = ringing()
         launch()
-        rule.awaitNode { onNodeWithText("Ringing…") }
-        rule.awaitNode { onNodeWithContentDescription("Timer ringing") }
+        rule.awaitNode { onNodeWithText("Time's up") }
+        rule.awaitNode { onNodeWithText("1:00 timer · ringing for", substring = true) }
         rule.onNodeWithContentDescription("Add 30 seconds").assertDoesNotExist()
         rule.awaitNode { onNodeWithContentDescription("Stop alarm") }.performClick()
         awaitTrue { !state().isRinging }

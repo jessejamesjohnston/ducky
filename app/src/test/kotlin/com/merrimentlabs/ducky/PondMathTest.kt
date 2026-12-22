@@ -84,7 +84,7 @@ class PondMathTest {
         assertEquals(PondTransition.NONE, PondMath.classify(running(100, 60_000), ringing))
         assertEquals(PondTransition.STOP, PondMath.classify(ringing, idle))
         assertEquals(PondTransition.EXTEND, PondMath.classify(ringing, running(100, 60_000)))
-        assertEquals(PondTransition.DRAIN, PondMath.classify(idle, ringing))
+        assertEquals(PondTransition.NONE, PondMath.classify(idle, ringing))
         // A wall-clock re-derive moves the deadline without adding time: no splash.
         assertEquals(PondTransition.NONE, PondMath.classify(running(100, 60_000), running(900, 60_000)))
     }
@@ -140,12 +140,9 @@ class PondMathTest {
         assertTrue("add overshoots: $add", add > 1.15f)
         assertTrue("stop barely overshoots: $stop", stop < 1.01f)
         assertTrue("cancel livelier than stop", cancel > stop + 0.2f)
-        // The test alarm's drain and the follow-the-deadline default never overshoot.
-        assertTrue(refillPeak(PondTransition.DRAIN) <= 1.0005f)
+        // Following the deadline never overshoots.
         assertTrue(refillPeak(PondTransition.NONE) <= 1.0005f)
         assertEquals(PondMath.springFor(PondTransition.NONE), PondMath.springFor(PondTransition.SNAP))
-        assertTrue("the drain is slower than an add",
-            PondMath.springFor(PondTransition.DRAIN).stiffness < PondMath.springFor(PondTransition.ADD).stiffness)
     }
 
     @Test fun `spring is stable at a janky frame rate`() {

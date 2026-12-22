@@ -6,8 +6,7 @@ import kotlin.random.Random
 
 /**
  * The pond's particles, in fixed pools so a frame allocates nothing: water drops thrown up by
- * splashes and bumps, bubbles (rising from the floor, or from the duck when it ruffles its
- * feathers), ripples on the surface, and the Zs over a napping duck. [PondSim] owns one, spawns
+ * splashes and bumps, bubbles rising from the floor, ripples on the surface, and the Zs over a napping duck. [PondSim] owns one, spawns
  * into it and steps it each frame; Pond draws the live entries.
  *
  * It shares the simulation's random source, so a seeded pond plays out the same way every run.
@@ -28,7 +27,6 @@ class PondParticles internal constructor(private val sim: PondSim, private val r
 
     val bubX = FloatArray(BUBBLES); val bubY = FloatArray(BUBBLES)
     val bubR = FloatArray(BUBBLES); val bubLife = FloatArray(BUBBLES)
-    val bubAir = BooleanArray(BUBBLES)
     private val bubVy = FloatArray(BUBBLES); private val bubPhase = FloatArray(BUBBLES)
     private val bubBaseX = FloatArray(BUBBLES)
 
@@ -75,24 +73,8 @@ class PondParticles internal constructor(private val sim: PondSim, private val r
         ripX[oldest] = x; ripAge[oldest] = 0f; ripMax[oldest] = maxR
     }
 
-    internal fun spawnAirBubble() {
+    internal fun spawnBubble() {
         for (i in 0 until BUBBLES) if (bubLife[i] <= 0f) {
-            bubAir[i] = true
-            // Behind the duck (tail side), so none crosses its face or beak.
-            bubBaseX[i] = sim.duckX - sim.pose.facing * rand(dp(8f), dp(70f))
-            bubX[i] = bubBaseX[i]
-            bubY[i] = sim.floorY - rand(dp(4f), dp(22f))
-            bubVy[i] = rand(dp(50f), dp(110f))
-            bubR[i] = rand(dp(3f), dp(7.5f))
-            bubPhase[i] = rand(0f, TWO_PI)
-            bubLife[i] = rand(1.1f, 2.0f)
-            return
-        }
-    }
-
-    internal fun spawnWaterBubble() {
-        for (i in 0 until BUBBLES) if (bubLife[i] <= 0f) {
-            bubAir[i] = false
             bubBaseX[i] = rand(sim.width * 0.06f, sim.width * 0.94f)
             bubX[i] = bubBaseX[i]
             bubY[i] = sim.floorY - rand(dp(2f), dp(30f))
@@ -129,13 +111,13 @@ class PondParticles internal constructor(private val sim: PondSim, private val r
         for (i in 0 until RIPPLES) if (ripMax[i] > 0f && ripAge[i] < 1.4f) ripAge[i] += dt
     }
 
-    /** Bubbles rise and wobble (water bubbles pop at the surface); Zs drift up. */
+    /** Bubbles rise, wobble and pop at the surface; Zs drift up. */
     internal fun stepBubblesAndZs(dt: Float, time: Float) {
         for (i in 0 until BUBBLES) if (bubLife[i] > 0f) {
             bubLife[i] -= dt
             bubY[i] -= bubVy[i] * dt
             bubX[i] = bubBaseX[i] + sin(time * 3.1f + bubPhase[i]) * dp(3.5f)
-            if (!bubAir[i] && bubY[i] - bubR[i] < sim.surfaceAt(bubX[i])) {
+            if (bubY[i] - bubR[i] < sim.surfaceAt(bubX[i])) {
                 bubLife[i] = 0f
                 spawnRipple(bubX[i], dp(12f))
             }

@@ -127,12 +127,19 @@ class VisitorPainterTest {
         for (y in 0 until 2000 step 50) for (x in 0 until 1000 step 50) assertEquals(0f, px[x, y].alpha, 0f)
     }
 
-    @Test fun `two-pane controls grow only on tall panes`() {
-        assertEquals(0f, controlsGrowth(400.dp), 0f) // a phone in landscape
-        assertEquals(0f, controlsGrowth(GROW_FROM), 0f)
-        assertEquals(0.5f, controlsGrowth((GROW_FROM + GROW_TO) / 2f), 1e-4f)
-        assertEquals(1f, controlsGrowth(GROW_TO), 0f)
-        assertEquals(1f, controlsGrowth(1400.dp), 0f)
+    @Test fun `beside the pond the buttons take about a third of the window`() {
+        assertEquals(312f, controlsColumnWidth(1040.dp).value, 0.01f) // a laptop's window
+        assertEquals(384f, controlsColumnWidth(1280.dp).value, 0.01f) // a tablet
+        assertEquals(264f, controlsColumnWidth(700.dp).value, 0f)
+        assertEquals(420f, controlsColumnWidth(2560.dp).value, 0f)
+    }
+
+    @Test fun `the clock keeps a phone's size up to 600 dp and then grows with the pond`() {
+        assertEquals(76f, clockSize(411.dp, 600.dp).value, 0f)
+        assertEquals(76f, clockSize(599.dp, 300.dp).value, 0f)
+        assertEquals(76f, clockSize(700.dp, 200.dp).value, 0f) // wide, with no height to give
+        assertEquals(0.20f * 848f, clockSize(848.dp, 740.dp).value, 0.01f)
+        assertEquals(240f, clockSize(2000.dp, 1400.dp).value, 0f)
     }
 
     @Test fun `stacked controls grow only on wide windows`() {

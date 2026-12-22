@@ -318,7 +318,7 @@ private fun DrawScope.drawPond(sim: PondSim, c: PondColors, k: PondCache, duck: 
         }
     }
 
-    // Above everything: droplets, the alarm's bubbles, sleepy Zs.
+    // Above everything: droplets and sleepy Zs.
     for (i in 0 until PondParticles.DROPS) {
         if (sim.particles.dropLife[i] <= 0f) continue
         drawCircle(c.droplet, radius = sim.particles.dropR[i], center = Offset(sim.particles.dropX[i], sim.particles.dropY[i]))
@@ -327,15 +327,6 @@ private fun DrawScope.drawPond(sim: PondSim, c: PondColors, k: PondCache, duck: 
             center = Offset(sim.particles.dropX[i] - sim.particles.dropR[i] * 0.3f, sim.particles.dropY[i] - sim.particles.dropR[i] * 0.3f),
             alpha = 0.7f,
         )
-    }
-    for (i in 0 until PondParticles.BUBBLES) {
-        if (sim.particles.bubLife[i] <= 0f || !sim.particles.bubAir[i]) continue
-        val a = min(1f, sim.particles.bubLife[i] / 0.3f)
-        val r = sim.particles.bubR[i]
-        val center = Offset(sim.particles.bubX[i], sim.particles.bubY[i])
-        drawCircle(c.waterTop, radius = r, center = center, alpha = 0.18f * a)
-        drawCircle(c.waterDeep, radius = r, center = center, alpha = 0.8f * a, style = k.bubbleStroke)
-        drawCircle(Color.White, radius = r * 0.28f, center = Offset(center.x - r * 0.35f, center.y - r * 0.35f), alpha = a)
     }
     for (i in 0 until PondParticles.ZS) {
         val age = sim.particles.zAge[i]
@@ -397,7 +388,7 @@ private fun DrawScope.drawShafts(sim: PondSim, k: PondCache, depth: Float) {
 
 private fun DrawScope.drawWaterBubbles(sim: PondSim, c: PondColors, k: PondCache) {
     for (i in 0 until PondParticles.BUBBLES) {
-        if (sim.particles.bubLife[i] <= 0f || sim.particles.bubAir[i]) continue
+        if (sim.particles.bubLife[i] <= 0f) continue
         val r = sim.particles.bubR[i]
         val center = Offset(sim.particles.bubX[i], sim.particles.bubY[i])
         drawCircle(c.bubble, radius = r, center = center, style = k.bubbleStroke)
