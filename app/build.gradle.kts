@@ -37,8 +37,8 @@ android {
         applicationId = "com.merrimentlabs.ducky"
         minSdk = 34
         targetSdk = 36
-        versionCode = 39
-        versionName = "0.29.1"
+        versionCode = 40
+        versionName = "0.30.0"
 
         // Diagnostic build for widget glitches (a jumping clock or uneven water on a launcher):
         // -PwidgetHeartbeat=false builds an APK whose display tick still runs (the notification

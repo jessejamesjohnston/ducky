@@ -32,4 +32,5 @@ after a change to them. The home screen with its widgets is a capture in
 `readme-images/screenshots/`, from a release build on the Android emulator with
 the status bar in demo mode (`adb shell settings put global sysui_demo_allowed 1`, then the
 SystemUI demo broadcasts for a 9:00 clock, a full battery and no notifications). Pass file names
-to rebuild only some outputs, for example `hero.png`.
+to rebuild only some outputs, for example `hero.png`. The clip, `docs/images/ring.webp`, isn't made
+here: it is `adb shell screenrecord` of the same emulator, cut to 20 frames a second.

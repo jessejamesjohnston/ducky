@@ -4,15 +4,16 @@ All notable changes to Ducky are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Earlier versions were private test builds and were not published.
 
-## [Unreleased]
+## [0.30.0] - Unreleased
 
 ### Added
 
 - When the time is up, Ducky makes an entrance. The water comes back, the duck leaps out of it and
   lands with a splash, and the timer's ring closes around it, as on the app's icon. It keeps
   flapping, quacking and hopping until you answer. The full-screen alarm and the app show the same
-  scene, with "Time's up" as large as the window allows. With animations turned off in Android's
-  settings it is one still picture.
+  scene, with "Time's up" as large as the window allows. If you're watching the pond when the time
+  runs out, its duck dives first. With animations turned off in Android's settings it is one still
+  picture.
 
 ### Changed
 
@@ -27,6 +28,7 @@ All notable changes to Ducky are recorded here. The format follows
 
 - At a large text size on a small phone, the alarm's line saying how long it has been ringing no
   longer breaks inside its pill.
+- The alarm counts the seconds it has been ringing from 0:00. It started at 0:01.
 
 ## [0.29.1] - 2026-12-14
 
