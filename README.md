@@ -20,7 +20,7 @@
 <p align="center"><sub>Android 14 or newer · phones, tablets and Googlebooks · no accounts or tracking · Apache License 2.0</sub></p>
 
 <p align="center">
-  <img src="docs/images/hero.png" width="880" alt="Ducky on three screens: a wide window with the pond on the left and the add-time buttons on the right, a phone showing 0:37 left with a yellow duck floating on the draining water, and a home screen with two of the four widgets at the size they land, 3 by 2, counting down: water tank and bubbles">
+  <img src="docs/images/hero.png" width="880" alt="Ducky on three screens: a wide window with a large clock over the pond and a column of large add-time buttons on the right, a phone showing 0:37 left with a yellow duck floating on the draining water, and a home screen with two of the four widgets at the size they land, 3 by 2, counting down: water tank and bubbles">
 </p>
 
 ## What it does
@@ -30,7 +30,7 @@ Tap to add time, watch the water drain, hear the alarm. Ducky does one job, and 
 - **Taps add up.** +30s, +1m and +5m start the countdown on the first tap, and every tap after that adds to it. +1m, +1m, +30s is one 2:30 timer.
 - **The pond is the clock.** The water level is the time left. It drains as the timer runs, with a rubber duck riding the surface down. Pause and the duck dozes; cancel and the pond refills. Tilt the phone and the water tilts with it, and the duck glides to the low side and bumps the edge.
 - **Four widgets.** Water tank drains as time runs. Lily pads has the duck hop from pad to pad toward the bank. Bubbles pops one bubble at a time, and Egg timer hatches one egg at a time, so what's left is the time left. All four add time without opening the app, and Settings, Add widget shows them side by side.
-- **The alarm is hard to miss.** At zero Ducky rings on the alarm volume and vibrates until you stop it. On a locked or sleeping phone a full-screen alarm opens over the lock screen; while you're using the phone it drops down from the top of the screen. Every place that shows a ringing alarm (the alarm screen, the notification, the widgets) offers the same two choices: Stop or one more minute.
+- **The alarm is hard to miss.** At zero the water rushes back, the duck lands on it with a splash, and Ducky rings on the alarm volume and vibrates until you stop it. On a locked or sleeping phone a full-screen alarm opens over the lock screen; while you're using the phone it drops down from the top of the screen. Every place that shows a ringing alarm (the alarm screen, the notification, the widgets) offers the same two choices: Stop or one more minute.
 - **Yours to adjust.** Three button amounts, the alarm sound, vibration, four styles, twelve colors or any color from a wheel, and a high-contrast mode. The water and the app icon follow your color.
 
 Ducky runs one timer at a time. It is a timer, not a clock app, so there is no stopwatch and no recurring alarm.
@@ -40,7 +40,7 @@ Ducky runs one timer at a time. It is a timer, not a clock app, so there is no s
 <table>
   <tr>
     <td width="25%"><img src="docs/images/pond.png" alt="The pond screen: 0:37 left, the duck floating on water that fills the lower half of the pond, with +30s, +1m, +5m and Cancel buttons below"></td>
-    <td width="25%"><img src="docs/images/alarm.png" alt="The full-screen alarm at 0:00 with a +1 min button and a Stop button"></td>
+    <td width="25%"><img src="docs/images/alarm.png" alt="The full-screen alarm: Time's up in large letters, the yellow duck back on the water inside the timer's ring, and the +1 min and Stop buttons below"></td>
     <td width="25%"><img src="docs/images/widgets.png" alt="A home screen with two Ducky widgets at the size they land, 3 by 2, counting down with +30s, +1m and +5m buttons: a water tank, and a row of bubbles popping one by one"></td>
     <td width="25%"><img src="docs/images/settings.png" alt="Settings: alarm sound, vibrate, Test alarm, Add widget, high contrast and the three button amounts"></td>
   </tr>
@@ -53,10 +53,10 @@ Ducky runs one timer at a time. It is a timer, not a clock app, so there is no s
 </table>
 
 <p align="center">
-  <img src="docs/images/large-screen.png" width="720" alt="Ducky on a tablet in landscape: the pond on the left half with 4:54 left, the add-time and Cancel buttons on the right half">
+  <img src="docs/images/large-screen.png" width="720" alt="Ducky on a tablet in landscape: the pond with 3:54 left in large digits, and the add-time and Cancel buttons in a column on the right">
 </p>
 
-The screenshots come from release builds on the Android emulator; [tools/](tools/README.md) has the script that turns them into these images.
+The app's own screens are the reference pictures its tests keep, and the home screen is a release build on the Android emulator; [tools/](tools/README.md) has the script that turns them into these images.
 
 ## Your data
 
@@ -86,7 +86,7 @@ Ducky is one Kotlin module with Jetpack Compose for the app and Glance for the w
 
 **Ringing.** It is a foreground service that plays the alarm on the alarm audio stream and stays up until you choose Stop or +1 min. Each Stop and +1 min carries the ring it belongs to, so a late tap can never silence a newer alarm.
 
-**Tests.** More than 500 unit tests (JUnit and Robolectric) cover the controller's state changes and ringing rules, recovery after a reboot, update or clock change, the pond's level and motion math, the duck's glide, widget layout and rendering, launcher icon aliases, the About links and the open-source license list. CI measures line coverage and fails the build under 95%, or on any compiler or lint warning. Release builds are minified with R8 and checked on the Android emulator at phone, tablet and large-screen sizes, and the app has been used on a Pixel phone day to day through development.
+**Tests.** More than 600 unit tests (JUnit and Robolectric) cover the controller's state changes and ringing rules, recovery after a reboot, update or clock change, the pond's level and motion math, the duck's glide, widget layout and rendering, a reference picture of each main screen at phone, tablet and laptop size, launcher icon aliases, the About links and the open-source license list. CI measures line coverage and fails the build under 95%, or on any compiler or lint warning. Release builds are minified with R8 and checked on the Android emulator at phone, tablet and large-screen sizes, and the app has been used on a Pixel phone day to day through development.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the rules the code keeps, and why.
 

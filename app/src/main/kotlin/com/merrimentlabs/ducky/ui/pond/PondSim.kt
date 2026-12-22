@@ -123,8 +123,14 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         snap = next
         totalMillis = next.totalMillis
         mood = next.mood
-        // Out of sight behind the ringing screen, the water runs out at once.
-        if (rings && width > 0f) { offset = 0f; offsetVel = 0f; placeDuckAtRest(0f) }
+        if (rings) {
+            // Out of sight behind the ringing screen, the water runs out at once. Nothing is left to
+            // snap to: when the ring ends, the pond refills even if it was never drawn before.
+            pending = PondTransition.NONE
+            level = 0f; offset = 0f; offsetVel = 0f
+            stillSignature = Float.NaN
+            if (width > 0f) placeDuckAtRest(0f)
+        }
     }
 
     // ---- level ----------------------------------------------------------------------------

@@ -24,10 +24,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import org.robolectric.RuntimeEnvironment
@@ -64,6 +66,10 @@ enum class PictureWindow(val label: String, val widthDp: Int, val heightDp: Int,
 
     /** The size the apps ask for on a laptop (1040 x 700 dp), less a 40 dp caption bar. */
     LAPTOP("laptop", 1040, 660, 240),
+
+    /** The shapes and sharpness of the README's own pictures: these are also its source. */
+    README_PHONE("readme-phone", 360, 720, 480),
+    README_TABLET("readme-tablet", 1280, 720, 320),
 }
 
 /** One look of a screen: window, theme and text size. Its name is the tail of the file name. */
@@ -169,6 +175,13 @@ class PictureStage(val rule: ComposeTestRule, val look: Look) : AutoCloseable {
         press(hasContentDescription(description, substring = true) and hasClickAction())
     }
 
+    /** Fills the first text field, without putting a blinking cursor in it. */
+    fun type(text: String) {
+        waitFor(hasSetTextAction())
+        rule.onAllNodes(hasSetTextAction()).onFirst().performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(text)) }
+        advance(SETTLE_MS)
+    }
+
     /** The control's own click, without a finger: a touch would leave its ripple in the picture. */
     private fun press(matcher: SemanticsMatcher) {
         waitFor(matcher)
@@ -218,6 +231,9 @@ object PictureKit {
                 (if (look.dark) "-night" else "-notnight") + "-${w.dpi}dpi"
         )
         RuntimeEnvironment.setFontScale(look.fontScale)
+        // Settings shows the installed version: a release must not change every app's pictures.
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).versionName = "1.0.0"
         val zone = TimeZone.getDefault()
         val locale = Locale.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))

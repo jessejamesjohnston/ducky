@@ -361,7 +361,7 @@ private fun PondScreen(
                         .onGloballyPositioned { sim.areaLeft = it.positionInRoot().x - sim.originX }
                         .then(
                             if (focused) Modifier
-                                .padding(6.dp)
+                                .padding(FOCUS_INSET)
                                 .border(3.dp, colors.inkAbove, RoundedCornerShape(style.cardCorner))
                             else Modifier
                         )
@@ -378,7 +378,9 @@ private fun PondScreen(
                             onClick = onToggle,
                         )
                 ) {
-                    PondReadout(sim, colors, style, clockSize(maxWidth, maxHeight), remaining, running, paused, context)
+                    // The focus ring's inset is not the window's size: Tab must not resize the clock.
+                    val ring = if (focused) FOCUS_INSET * 2 else 0.dp
+                    PondReadout(sim, colors, style, clockSize(maxWidth + ring, maxHeight + ring), remaining, running, paused, context)
                 }
             }
         }
@@ -450,6 +452,9 @@ private fun PondScreen(
         }
     }
 }
+
+/** How far inside the pond its keyboard focus ring sits. */
+private val FOCUS_INSET = 6.dp
 
 /** The clock on a phone. */
 private val CLOCK = 76.dp
@@ -534,7 +539,7 @@ private fun ReadoutLayer(
             autoSize = TextAutoSize.StepBased(
                 minFontSize = 20.sp,
                 // In a phone's pond the clock follows the text size; past that it follows the window.
-                maxFontSize = with(LocalDensity.current) { maxOf(clockSize.toSp().value, CLOCK.value) }.sp *
+                maxFontSize = (if (clockSize == CLOCK) CLOCK.value else with(LocalDensity.current) { maxOf(clockSize.toSp().value, CLOCK.value) }).sp *
                     (if (style.clockFont == FontFamily.Monospace) 0.82f else 1f),
             ),
             modifier = Modifier.weight(1f, fill = false).then(

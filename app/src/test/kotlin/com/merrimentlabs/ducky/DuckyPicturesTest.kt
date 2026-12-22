@@ -2,6 +2,7 @@ package com.merrimentlabs.ducky
 
 import android.Manifest
 import android.app.Application
+import android.app.NotificationManager
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import com.merrimentlabs.ducky.ui.AppStyle
 import com.merrimentlabs.pictures.Look
@@ -105,6 +106,17 @@ class DuckyPicturesTest(@Suppress("unused") private val file: String, private va
                 waitForText("Stop")
                 settle = LANDED
             },
+            // Notifications refused: the banner stays through every ring, over the buttons that end it.
+            Shot("timer", "ringing-banner", listOf(Look(PictureWindow.PHONE), Look.LARGE_TEXT, Look(PictureWindow.PHONE_LANDSCAPE), Look(PictureWindow.LAPTOP))) {
+                val nm = context.getSystemService(NotificationManager::class.java)
+                shadowOf(nm).setNotificationsEnabled(false)
+                timer {
+                    TimerStore.setTimer(context, System.currentTimeMillis(), 5 * MINUTE)
+                    TimerStore.setRinging(context, System.currentTimeMillis() - 4_000)
+                }
+                waitForText("Notifications are off")
+                settle = LANDED
+            },
             Shot("alarm", "ringing", Look.EVERY + FOLD) { alarm(LANDED) },
             Shot("alarm", "london", Look.BRIEF) { alarm(LANDED, AppStyle.LONDON) },
             Shot("alarm", "beijing", Look.BRIEF) { alarm(LANDED, AppStyle.BEIJING) },
@@ -117,6 +129,22 @@ class DuckyPicturesTest(@Suppress("unused") private val file: String, private va
             Shot("timer", "running-short", listOf(Look(PictureWindow.PHONE_LANDSCAPE))) {
                 timer { TimerStore.setTimer(context, System.currentTimeMillis() + 14 * MINUTE + 25_000, 20 * MINUTE) }
                 waitForText("Tap to pause")
+            },
+            // The README's pictures (tools/readme-images).
+            Shot("readme", "pond", listOf(Look(PictureWindow.README_PHONE))) {
+                timer { TimerStore.setTimer(context, System.currentTimeMillis() + 37_500, MINUTE) }
+                waitForText("Tap to pause")
+            },
+            Shot("readme", "pond-wide", listOf(Look(PictureWindow.README_TABLET))) {
+                timer { TimerStore.setTimer(context, System.currentTimeMillis() + 3 * MINUTE + 54_500, 5 * MINUTE) }
+                waitForText("Tap to pause")
+            },
+            Shot("readme", "alarm", listOf(Look(PictureWindow.README_PHONE))) { alarm(LANDED) },
+            Shot("readme", "settings", listOf(Look(PictureWindow.README_PHONE))) {
+                timer { }
+                waitForText("Add time to start")
+                tapLabel("Settings")
+                waitForText("Time buttons")
             },
         ) + listOf(200L, 500L, 700L, 900L, 1_100L, 1_400L).map { at ->
             // The arrival, moment by moment: water, leap, landing.

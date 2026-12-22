@@ -26,8 +26,10 @@ them falls under 3:1. `cairosvg` needs the Cairo library from your system packag
 uv run --no-project --with pillow python tools/readme-images/readme_images.py
 ```
 
-Rebuilds the screenshots and the hero image in `docs/images/` from the captures in
-`readme-images/screenshots/`. The captures come from release builds on the Android emulator with
+Rebuilds the screenshots and the hero image in `docs/images/`. The app's own screens come from the
+reference pictures in `app/src/test/pictures/readme`, so run `./gradlew :app:recordPictures` first
+after a change to them. The home screen with its widgets is a capture in
+`readme-images/screenshots/`, from a release build on the Android emulator with
 the status bar in demo mode (`adb shell settings put global sysui_demo_allowed 1`, then the
 SystemUI demo broadcasts for a 9:00 clock, a full battery and no notifications). Pass file names
 to rebuild only some outputs, for example `hero.png`.

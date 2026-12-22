@@ -29,6 +29,9 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -223,6 +226,32 @@ class MainActivityTest {
         assertNotEquals(session, state().ringingSinceMillis)
         rule.awaitNode { onNodeWithText("Add time to start") }
     }
+
+    private fun bothAnswersKeepTheirHeight(windowHeight: Int) {
+        // Notifications refused: the banner stays up through every ring, and this screen is then the
+        // only one that can stop the alarm.
+        shadowOf(nm).setNotificationsEnabled(false)
+        NotificationAsk.markAsked(context)
+        ringing()
+        launch()
+        for (answer in listOf("Stop alarm", "Add one more minute")) {
+            val box = rule.awaitNode { onNodeWithContentDescription(answer) }.getUnclippedBoundsInRoot()
+            assertEquals("$answer at $box", 72f, box.height.value, 0.5f)
+            assertTrue("$answer at $box", box.top >= 0.dp && box.bottom <= windowHeight.dp)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp", fontScale = 2f)
+    fun `at the largest text under a banner both answers keep their height`() = bothAnswersKeepTheirHeight(740)
+
+    @Test
+    @Config(qualifiers = "w320dp-h320dp")
+    fun `in the smallest window under a banner both answers keep their height`() = bothAnswersKeepTheirHeight(320)
+
+    @Test
+    @Config(qualifiers = "w915dp-h412dp-land", fontScale = 2f)
+    fun `on a phone's side under a banner both answers keep their height`() = bothAnswersKeepTheirHeight(412)
 
     @Test
     fun `+1 min in the app turns the ring into a fresh minute`() {

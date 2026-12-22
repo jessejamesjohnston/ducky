@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Rebuild the README images in docs/images/ from the screenshots beside this script.
+"""Rebuild the README images in docs/images/.
 
     uv run --no-project --with pillow python tools/readme-images/readme_images.py
 
-Sources are in screenshots/: phone captures (1080 x 2160) and a 10-inch tablet
-capture in landscape (2560 x 1600), all from release builds on the Android
-emulator with the status bar in demo mode. Outputs keep the file names and
-pixel sizes the README uses:
+The app's own screens come from the reference pictures the unit tests keep in
+app/src/test/pictures/readme (1080 x 2160 phones and a 2560 x 1440 tablet), so
+they always show the current app. The home screen with its widgets is a capture
+in screenshots/, from a release build on the Android emulator with the status
+bar in demo mode. Outputs keep the file names and pixel sizes the README uses:
 
   pond.png, alarm.png, settings.png  phone shots at 540 x 1080
   widgets.png                        the four-widget home screen at 540 x 850
@@ -27,11 +28,8 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 SRC = HERE / "screenshots"
+PICTURES = ROOT / "app" / "src" / "test" / "pictures" / "readme"
 OUT = ROOT / "docs" / "images"
-
-# The tablet capture is 16:10; this crop keeps the app's own content at 16:9
-# and leaves out the status bar and the gesture handle.
-TABLET_CROP = (0, 72, 2560, 1512)
 
 HERO_SIZE = (1951, 960)
 SKY, CREAM = (191, 227, 243), (254, 246, 236)
@@ -81,11 +79,11 @@ def place(canvas: Image.Image, shot: Image.Image, box: tuple[int, int, int, int]
 
 
 def main() -> int:
-    pond = rgb(SRC / "phone-01-pond-running.png")
-    alarm = rgb(SRC / "phone-02-alarm.png")
+    pond = rgb(PICTURES / "readme-pond-readme-phone-light.png")
+    alarm = rgb(PICTURES / "readme-alarm-readme-phone-light.png")
     widgets = rgb(SRC / "phone-03-widgets.png")
-    settings = rgb(SRC / "phone-04-settings.png")
-    wide = rgb(SRC / "tablet-01-pond-landscape.png").crop(TABLET_CROP)
+    settings = rgb(PICTURES / "readme-settings-readme-phone-light.png")
+    wide = rgb(PICTURES / "readme-pond-wide-readme-tablet-light.png")
 
     outputs = {
         "pond.png": fit(pond, (540, 1080)),

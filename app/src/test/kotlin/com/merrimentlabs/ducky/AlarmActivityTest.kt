@@ -164,6 +164,22 @@ class AlarmActivityTest {
     }
 
     @Test
+    fun `a tap that changes nothing gives the buttons back while it still rings`() {
+        ringing(total = 60_000L)
+        launch()
+        val stop = rule.awaitNode { onNodeWithContentDescription("Stop alarm") }
+        hold() // stands in for a save that never lands: the ring stays as it was
+        stop.performClick()
+        settle()
+        rule.onNodeWithContentDescription("Stop alarm").assertIsNotEnabled()
+        rule.mainClock.advanceTimeBy(2_100L)
+        settle()
+        rule.onNodeWithContentDescription("Stop alarm").assertIsEnabled()
+        rule.onNodeWithContentDescription("Add one more minute").assertIsEnabled()
+        release()
+    }
+
+    @Test
     fun `an upper-case style shouts the headline`() {
         runBlocking { TimerStore.setStyle(context, AppStyle.LONDON.key) }
         ringing(total = 60_000L)

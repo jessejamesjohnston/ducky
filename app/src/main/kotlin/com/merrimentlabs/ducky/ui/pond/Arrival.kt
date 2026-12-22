@@ -101,11 +101,25 @@ object Arrival {
      * One leaves at the landing and one at each burst.
      */
     fun echo(t: Float): Float {
-        val since = if (t < CELEBRATION) t - (LANDING + 0.1f) else burstTime(t)
-        return if (since in 0f..ECHO) since / ECHO else -1f
+        // The landing's is quicker, so it is gone when the first burst sends the next.
+        val start = LANDING + 0.1f
+        val since = if (t < CELEBRATION) t - start else burstTime(t)
+        val lasts = if (t < CELEBRATION) CELEBRATION - start else ECHO
+        return if (since in 0f..lasts) since / lasts else -1f
     }
 
     private const val ECHO = 1.2f
+
+    /**
+     * How far ring [index] on the water has spread, 0 to 1, or -1 while there is none: a pair at the
+     * landing and a pair with each burst, the second a little behind the first.
+     */
+    fun ripple(t: Float, index: Int): Float {
+        val behind = 0.18f * index
+        val since = (if (t < CELEBRATION) t - LANDING else burstTime(t)) - behind
+        val lasts = if (t < CELEBRATION) CELEBRATION - LANDING - behind else 1.3f
+        return if (since > 0f && since < lasts) since / lasts else -1f
+    }
 
     /** Writes the duck's posture at [t] into [pose]. [still] is the one posture for reduced motion. */
     fun pose(t: Float, still: Boolean, pose: DuckPose) {

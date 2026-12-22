@@ -165,6 +165,27 @@ class PondSimTest {
         assertEquals(PondMath.IDLE_LEVEL, sim.level, 1e-3f)
     }
 
+    @Test fun `an app opened during a ring refills when the ring ends`() {
+        val sim = PondSim().apply { density = 2.5f }
+        sim.setState(ringing) // never drawn, so it has no size yet
+        sim.width = 1000f; sim.height = 2000f; sim.headerBottom = 220f
+        sim.setState(idle)
+        sim.frames(2)
+        assertTrue("from the floor: ${sim.level}", sim.level < 0.1f)
+        assertEquals("with the small splash of a stop", 5, sim.firstSplash())
+    }
+
+    @Test fun `without animations the still pond is drawn again after a ring`() {
+        val sim = pond(idle, reduced = true)
+        sim.step(0f, now)
+        val drawn = sim.tick.longValue
+        sim.setState(ringing)
+        sim.setState(idle)
+        sim.step(0f, now)
+        assertEquals(PondMath.IDLE_LEVEL, sim.level, 1e-6f)
+        assertTrue("a new frame was asked for", sim.tick.longValue > drawn)
+    }
+
     @Test fun `five quick taps fill the droplet pool and never overflow it`() {
         val sim = pond(halfway)
         sim.frames(30)

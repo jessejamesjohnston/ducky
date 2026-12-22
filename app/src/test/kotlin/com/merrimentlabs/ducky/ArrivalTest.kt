@@ -55,6 +55,14 @@ class ArrivalTest {
         assertEquals("the first burst has no hop", 0, Arrival.burst(Arrival.CELEBRATION) % 2)
     }
 
+    @Test fun `every ring and echo has faded before the next one starts`() {
+        for (spread in listOf(Arrival::echo, { t: Float -> Arrival.ripple(t, 0) }, { t: Float -> Arrival.ripple(t, 1) })) {
+            frames(0f, 12f).zipWithNext { a, b ->
+                if (spread(b) in 0f..<spread(a)) assertTrue("cut short at $a: ${spread(a)}", spread(a) > 0.95f)
+            }
+        }
+    }
+
     @Test fun `without animations the duck stands in one glad pose`() {
         val a = DuckPose().also { Arrival.pose(0f, still = true, it) }
         val b = DuckPose().also { Arrival.pose(9.3f, still = true, it) }

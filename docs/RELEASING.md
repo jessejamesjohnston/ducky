@@ -101,7 +101,8 @@ it at once, without printing the password.
 ## Every release
 
 1. **Version.** Raise `versionCode` by one and set `versionName` in `app/build.gradle.kts`. An
-   installed copy refuses an update whose `versionCode` is not higher.
+   installed copy refuses an update whose `versionCode` is not higher. Settings shows the version, so
+   run `./gradlew :app:recordPictures` too and commit the About pictures it changes.
 2. **Changelog.** Write the release's section in `CHANGELOG.md`.
 3. **Green.** `./gradlew createDebugUnitTestCoverageReport lintDebug` and
    `python3 scripts/coverage.py --min 95`, the same checks CI runs.

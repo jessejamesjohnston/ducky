@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +62,9 @@ import kotlinx.coroutines.delay
  *
  * Everything grows with the window, so a tablet across the kitchen says "Time's up" as plainly as
  * a phone in the hand. [top] holds what the app shows above the words (its header and any banner).
+ *
+ * The two buttons are measured first and never give up their height: whatever stands above them
+ * (a banner, large text, a short window) scrolls instead, and the duck takes what is left.
  */
 @Composable
 internal fun RingingScreen(
@@ -76,10 +82,18 @@ internal fun RingingScreen(
     val colors = remember(seed, style, dark, highContrast, scheme) { PondColors.from(seed, style, dark, highContrast, scheme) }
     val stage = remember { ArrivalStage() }
 
-    // Buttons act once per ring. The controller's session guard makes a second tap harmless, but the
-    // screen shouldn't invite one. A new ring in the same window starts with working buttons.
+    // A tap turns the buttons off while it is carried out: the controller's session guard makes a
+    // second tap harmless, but the screen shouldn't invite one. A new ring starts with working
+    // buttons, and so does this one if it is still ringing a moment later: the tap's save failed (a
+    // full disk), and a ring must never be left without its Stop.
     val session = state.ringingSinceMillis
     var acted by remember(session) { mutableStateOf(false) }
+    LaunchedEffect(session, acted) {
+        if (acted) {
+            delay(RETRY_AFTER_MS)
+            acted = false
+        }
+    }
     fun act(request: () -> Unit) {
         view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         acted = true
@@ -91,15 +105,22 @@ internal fun RingingScreen(
         BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding()) {
             val size = ringingSize(maxWidth, maxHeight)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-                top()
-                Headline(state, size, Modifier.padding(start = 24.dp, end = 24.dp, top = size.gap))
-                // The duck's room: whatever the words and the buttons leave.
-                Spacer(
-                    Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp).onGloballyPositioned {
-                        stage.top = it.positionInRoot().y
-                        stage.bottom = stage.top + it.size.height
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                    ) {
+                        top()
+                        Headline(state, size, Modifier.padding(start = 24.dp, end = 24.dp, top = size.gap))
+                        // The duck's room: whatever the words and the buttons leave.
+                        Spacer(
+                            Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp).onGloballyPositioned {
+                                stage.top = it.positionInRoot().y
+                                stage.bottom = stage.top + it.size.height
+                            }
+                        )
                     }
-                )
+                }
                 AlarmActions(
                     enabled = !acted,
                     sideBySide = size.actionsSideBySide,
@@ -115,6 +136,9 @@ internal fun RingingScreen(
         }
     }
 }
+
+/** How long a tapped button stays off before the ring, still going, gets it back. */
+private const val RETRY_AFTER_MS = 2_000L
 
 /** "Time's up", then which timer it was and how long it has been ringing. */
 @Composable

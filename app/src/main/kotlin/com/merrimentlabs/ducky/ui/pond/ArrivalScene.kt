@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,8 +52,9 @@ fun ArrivalScene(
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var arrived by rememberSaveable(session) { mutableStateOf(false) }
-    var seconds by remember(session) { mutableFloatStateOf(if (arrived) Arrival.ARRIVED else 0f) }
+    // The ring it was played for, not a flag: a saved flag would come back for the next ring too.
+    var arrivedFor by rememberSaveable { mutableLongStateOf(0L) }
+    var seconds by remember(session) { mutableFloatStateOf(if (arrivedFor == session) Arrival.ARRIVED else 0f) }
     LaunchedEffect(session, reducedMotion) {
         if (reducedMotion) return@LaunchedEffect
         var last = 0L
@@ -63,7 +64,7 @@ fun ArrivalScene(
                 if (last != 0L) seconds += ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
                 last = now
             }
-            if (!arrived && seconds >= Arrival.ARRIVED) arrived = true
+            if (seconds >= Arrival.ARRIVED) arrivedFor = session
         }
     }
 
@@ -80,7 +81,7 @@ fun ArrivalScene(
     )
 }
 
-/** The scene's sizes and reusable paths: built once per window size, never per frame. */
+/** The scene's sizes and the paths each frame refills: built once per window size. */
 private class ArrivalArt(size: Size, private val density: Float, stage: ArrivalStage, c: PondColors) {
     private fun dp(v: Float) = v * density
 
@@ -136,7 +137,7 @@ private class ArrivalArt(size: Size, private val density: Float, stage: ArrivalS
     }
 }
 
-/** Drops thrown up when the duck breaks the surface and again when it lands: fixed, so nothing allocates. */
+/** Drops thrown up when the duck breaks the surface and again when it lands: the same every time. */
 private class Splash(scale: Float) {
     val n = 26
     private val random = Random(5)
@@ -219,10 +220,9 @@ private fun DrawScope.drawRing(closed: Float, echo: Float, a: ArrivalArt, c: Pon
 
 /** Rings on the water around the duck: one set at the landing, one with each burst. */
 private fun DrawScope.drawRipples(t: Float, a: ArrivalArt, c: PondColors, surfaceY: Float) {
-    val since = if (t < Arrival.CELEBRATION) t - Arrival.LANDING else (t - Arrival.CELEBRATION) % Arrival.BEAT
     for (i in 0 until 2) {
-        val age = (since - 0.18f * i) / 1.3f
-        if (age <= 0f || age >= 1f) continue
+        val age = Arrival.ripple(t, i)
+        if (age < 0f) continue
         val spread = 1f - (1f - age) * (1f - age)
         val rx = (DuckPainter.RIGHT + 60f * spread) * a.duckScale
         val y = surfaceY + 6f * a.duckScale

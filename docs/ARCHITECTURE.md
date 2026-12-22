@@ -133,6 +133,22 @@ rate and never tunnels through a wall. Splashes, bubbles, ripples and Zs live in
 `PondParticles`, so a frame allocates nothing. With animations turned off in Android's settings,
 the pond holds still at the right level and the motion sensor is never read.
 
+While an alarm rings, the pond gives way to the arrival: water rising across the whole window, the
+duck leaping out of it and the timer's ring closing behind it. `Arrival` is the timeline, and every
+value in it is a plain function of the seconds since the ring was first shown, so any moment can be
+drawn or tested alone and an hour-long ring never drifts. `ArrivalScene` draws it, and
+`RingingScreen` sizes it, the words and the two buttons for the window. The full-screen alarm and
+the app use that one screen.
+
+## Pictures of the screens
+
+`DuckyPicturesTest` draws the timer, the alarm and Settings at phone, tablet, foldable and laptop sizes, in light
+and dark and at the largest text, and compares each with the PNG in `app/src/test/pictures`. A
+screen that changes fails the build until someone runs `./gradlew :app:recordPictures`, looks at
+what changed and commits it. A failed comparison leaves the two pictures and their difference in
+`app/build/outputs/pictures`. The clock stands still while a picture is drawn, so two runs draw the
+same pixels.
+
 ## Notifications
 
 `TimerNotifications` builds the ongoing countdown and paused cards. On Android 16 and newer it

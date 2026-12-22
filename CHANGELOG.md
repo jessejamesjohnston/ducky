@@ -4,6 +4,30 @@ All notable changes to Ducky are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Earlier versions were private test builds and were not published.
 
+## [Unreleased]
+
+### Added
+
+- When the time is up, Ducky makes an entrance. The water comes back, the duck leaps out of it and
+  lands with a splash, and the timer's ring closes around it, as on the app's icon. It keeps
+  flapping, quacking and hopping until you answer. The full-screen alarm and the app show the same
+  scene, with "Time's up" as large as the window allows. With animations turned off in Android's
+  settings it is one still picture.
+
+### Changed
+
+- In a wide window (a Googlebook, a tablet, an unfolded foldable) the clock, the duck and the words
+  under them grow with the window, so the time left reads from across the kitchen.
+- On a tablet or a Googlebook the add-time buttons and Cancel are one column of large buttons that
+  fills the window's height, and the pond takes the rest. They used to be a small group in an
+  empty half.
+- On a ringing alarm in a wide or a short window, +1 min and Stop sit side by side.
+
+### Fixed
+
+- At a large text size on a small phone, the alarm's line saying how long it has been ringing no
+  longer breaks inside its pill.
+
 ## [0.29.1] - 2026-12-14
 
 ### Added

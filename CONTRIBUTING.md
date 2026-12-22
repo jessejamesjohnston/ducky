@@ -34,6 +34,10 @@ so does any Kotlin compiler warning, in app or test code, or any lint warning (`
 lists the few checks that are off, and why). The first
 test run downloads Robolectric's Android runtime, a few hundred megabytes.
 
+The tests also compare the main screens with a reference picture in `app/src/test/pictures`. If you
+changed a screen on purpose, run `./gradlew :app:recordPictures` on Linux, look at each changed
+picture, and commit them with the change.
+
 The launcher icons and the README images are generated: see [tools/](tools/README.md). Widget
 and launcher-icon changes are checked on a minified release build too
 (`./gradlew assembleRelease -PallowDebugSigning=true`), because R8 can merge or rename the
