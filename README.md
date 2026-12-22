@@ -20,7 +20,7 @@
 <p align="center"><sub>Android 14 or newer · phones, tablets and Googlebooks · no accounts or tracking · Apache License 2.0</sub></p>
 
 <p align="center">
-  <img src="docs/images/hero.png" width="880" alt="Ducky on three screens: a wide window with a large clock over the pond and a column of large add-time buttons on the right, a phone showing 0:37 left with a yellow duck floating on the draining water, and a home screen with two of the four widgets at the size they land, 3 by 2, counting down: water tank and bubbles">
+  <img src="docs/images/hero.png" width="880" alt="Ducky on three screens: a wide window with a large clock over the pond and a column of large add-time buttons on the right, a phone showing 0:20 left with a yellow duck floating on the draining water, and a home screen with two of the four widgets at the size they land, 3 by 2, counting down: water tank and bubbles">
 </p>
 
 ## What it does
@@ -39,7 +39,7 @@ Ducky runs one timer at a time. It is a timer, not a clock app, so there is no s
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/images/pond.png" alt="The pond screen: 0:37 left, the duck floating on water that fills the lower half of the pond, with +30s, +1m, +5m and Cancel buttons below"></td>
+    <td width="25%"><img src="docs/images/pond.png" alt="The pond screen: 0:20 left, the duck floating on water that fills the lower third of the pond, with +30s, +1m, +5m and Cancel buttons below"></td>
     <td width="25%"><img src="docs/images/alarm.png" alt="The full-screen alarm: Time's up in large letters, the yellow duck back on the water inside the timer's ring, and the +1 min and Stop buttons below"></td>
     <td width="25%"><img src="docs/images/widgets.png" alt="A home screen with two Ducky widgets at the size they land, 3 by 2, counting down with +30s, +1m and +5m buttons: a water tank, and a row of bubbles popping one by one"></td>
     <td width="25%"><img src="docs/images/settings.png" alt="Settings: alarm sound, vibrate, Test alarm, Add widget, high contrast and the three button amounts"></td>

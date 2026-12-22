@@ -132,7 +132,7 @@ class DuckyPicturesTest(@Suppress("unused") private val file: String, private va
             },
             // The README's pictures (tools/readme-images).
             Shot("readme", "pond", listOf(Look(PictureWindow.README_PHONE))) {
-                timer { TimerStore.setTimer(context, System.currentTimeMillis() + 37_500, MINUTE) }
+                timer { TimerStore.setTimer(context, System.currentTimeMillis() + 20_500, MINUTE) }
                 waitForText("Tap to pause")
             },
             Shot("readme", "pond-wide", listOf(Look(PictureWindow.README_TABLET))) {
