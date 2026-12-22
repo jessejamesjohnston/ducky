@@ -288,6 +288,9 @@ kotlin {
     }
 }
 
+// Reference pictures of every screen: compared by the unit tests, redrawn by recordPictures.
+apply(from = rootProject.file("gradle/pictures.gradle.kts"))
+
 tasks.withType<Test>().configureEach {
     // Robolectric's API 36 runtime reads FileDescriptor internals through SharedSecrets (JDK 17+).
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")

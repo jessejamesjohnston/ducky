@@ -1,0 +1,122 @@
+package com.merrimentlabs.ducky
+
+import android.Manifest
+import android.app.Application
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.merrimentlabs.pictures.Look
+import com.merrimentlabs.pictures.PictureKit
+import com.merrimentlabs.pictures.PictureStage
+import com.merrimentlabs.pictures.PictureWindow
+import com.merrimentlabs.pictures.Shot
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
+
+/**
+ * Ducky's screens as reference pictures (see PictureKit). The app's classes are instrumented so
+ * they read Robolectric's clock, which stands still: a running timer is drawn at the same second,
+ * and the water at the same height, every time.
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@Config(sdk = [35], instrumentedPackages = ["com.merrimentlabs.ducky"])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class DuckyPicturesTest(@Suppress("unused") private val file: String, private val shot: Shot, private val look: Look) {
+    @get:Rule val rule = createEmptyComposeRule()
+
+    private val context: Application = org.robolectric.RuntimeEnvironment.getApplication()
+    private val realWidgetRefresher = TimerController.widgetRefresher
+
+    @Before fun setUp() {
+        TimerController.widgetRefresher = {}
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        ShadowSystemClock.advanceBy(Duration.ofDays(20_000))
+        FullScreenTip.dismiss(context)
+        reset()
+    }
+
+    @After fun tearDown() {
+        reset()
+        TimerController.resetWidgetDelivery()
+        TimerController.widgetRefresher = realWidgetRefresher
+    }
+
+    private fun reset() = runBlocking {
+        TimerStore.clearTimer(context)
+        TimerStore.setStyle(context, TimerStore.DEFAULT_STYLE)
+        TimerStore.setSeedColor(context, TimerStore.DEFAULT_SEED)
+    }
+
+    @Test fun picture() = PictureKit.check(rule, shot, look)
+
+    companion object {
+        private const val MINUTE = 60_000L
+        private val FOLD = Look(PictureWindow.FOLD)
+
+        private fun PictureStage.timer(save: suspend () -> Unit) {
+            runBlocking { save() }
+            launch<MainActivity>()
+        }
+
+        private val SHOTS = listOf(
+            Shot("timer", "idle", Look.EVERY + FOLD) {
+                timer { }
+                waitForText("Add time to start")
+            },
+            Shot("timer", "running", Look.EVERY + FOLD) {
+                timer { TimerStore.setTimer(context, System.currentTimeMillis() + 14 * MINUTE + 25_000, 20 * MINUTE) }
+                waitForText("Tap to pause")
+            },
+            Shot("timer", "paused", Look.BRIEF) {
+                timer {
+                    TimerStore.setTimer(context, System.currentTimeMillis() + 4 * MINUTE, 10 * MINUTE)
+                    TimerStore.setPaused(context, 4 * MINUTE)
+                }
+                waitForText("tap to resume")
+            },
+            Shot("timer", "ringing", Look.EVERY + FOLD) {
+                timer {
+                    TimerStore.setTimer(context, System.currentTimeMillis(), 5 * MINUTE)
+                    TimerStore.setRinging(context, System.currentTimeMillis() - 4_000)
+                }
+                waitForText("Stop")
+            },
+            Shot("alarm", "ringing", Look.EVERY + FOLD) {
+                runBlocking {
+                    TimerStore.setTimer(context, System.currentTimeMillis(), 5 * MINUTE)
+                    TimerStore.setRinging(context, System.currentTimeMillis() - 4_000)
+                }
+                launch<AlarmActivity>()
+                waitForText("ringing")
+            },
+            Shot("settings", "top", Look.EVERY + FOLD) {
+                timer { }
+                waitForText("Add time to start")
+                tapLabel("Settings")
+                waitForText("Time buttons")
+            },
+            Shot("settings", "about", Look.EVERY) {
+                timer { }
+                waitForText("Add time to start")
+                tapLabel("Settings")
+                waitForText("Time buttons")
+                scrollToEnd()
+            },
+        )
+
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun shots(): List<Array<Any>> {
+            PictureKit.assertNoStrays(SHOTS)
+            return Shot.cases(SHOTS)
+        }
+    }
+}
