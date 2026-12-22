@@ -2,6 +2,7 @@ package com.merrimentlabs.ducky
 
 import android.content.Context
 import android.os.Looper
+import android.view.Display
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.dp
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.merrimentlabs.ducky.ui.AppStyle
+import com.merrimentlabs.ducky.ui.pond.isLit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import org.junit.After
@@ -203,6 +205,18 @@ class AlarmActivityTest {
         awaitTrue { !state().isRinging }
         assertEquals(0L, state().totalMillis)
         awaitFinished()
+        // The window is still closing: an empty page here would flash.
+        rule.onNodeWithText("Time's up").assertExists()
+    }
+
+    @Test
+    fun `the arrival waits for the screen to be lit`() {
+        val display = context.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(0)
+        for ((state, lit) in listOf(Display.STATE_ON to true, Display.STATE_OFF to false, Display.STATE_DOZE to false, Display.STATE_UNKNOWN to true)) {
+            shadowOf(display).setState(state)
+            assertEquals("state $state", lit, isLit(display))
+        }
+        assertTrue("a view on no display", isLit(null))
     }
 
     @Test

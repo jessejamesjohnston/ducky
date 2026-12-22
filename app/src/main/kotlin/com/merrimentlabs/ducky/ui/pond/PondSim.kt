@@ -83,6 +83,11 @@ class PondSim(seed: Int = 7, visitorRng: Random = Random.Default) {
         readoutBottom = readoutTop + h
     }
 
+    /** Where the duck and the water are right now in the window, or null before the pond was first drawn. */
+    fun spot(): DuckSpot? =
+        if (reduced || width <= 0f || duckX.isNaN()) null
+        else DuckSpot(originX + duckX, originY + duckY, duckScale, pose.facing, originY + meanY)
+
     private var pokeX = 0f
     private var pokeT = -1f
 

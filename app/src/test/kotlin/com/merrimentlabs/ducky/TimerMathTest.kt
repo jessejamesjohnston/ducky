@@ -130,4 +130,12 @@ class TimerMathTest {
         assertEquals("2 minutes", TimerMath.speakClock(context, 120_000L))
         assertEquals("0 seconds", TimerMath.speakClock(context, -5_000L))
     }
+
+    @Test
+    fun `time gone by counts a second once it is over`() {
+        assertEquals("0:00", TimerMath.formatElapsed(-5))
+        assertEquals("0:00", TimerMath.formatElapsed(999))
+        assertEquals("0:01", TimerMath.formatElapsed(1_000))
+        assertEquals("1:00", TimerMath.formatElapsed(60_999))
+    }
 }

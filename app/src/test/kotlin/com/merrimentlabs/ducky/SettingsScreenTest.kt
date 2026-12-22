@@ -39,6 +39,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.merrimentlabs.ducky.ui.PRESET_SEEDS
 import com.merrimentlabs.ducky.ui.SettingsScreen
@@ -126,7 +127,11 @@ private fun HostRule.settingsAfterSettling(): TimerSettings {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h2200dp")
 class SettingsScreenTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    /** Before the page opens: a timer left by another class turns the Test alarm row off, and back on mid-test. */
+    @get:Rule(order = 0) val noTimer = object : org.junit.rules.ExternalResource() {
+        override fun before() = runBlocking { TimerStore.clearTimer(ApplicationProvider.getApplicationContext()) }
+    }
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context get() = rule.activity.applicationContext
     private val backs = AtomicInteger()

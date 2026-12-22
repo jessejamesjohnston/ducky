@@ -53,6 +53,19 @@ class PondSimTest {
 
     // ---- layout --------------------------------------------------------------------------
 
+    @Test fun `the ring's picture is told where the duck floats in the window, once it has been drawn`() {
+        val sim = pond(halfway)
+        assertEquals("not drawn yet", null, sim.spot())
+        sim.originX = 40f; sim.originY = 90f
+        sim.frames(30)
+        val spot = sim.spot()!!
+        assertEquals(40f + sim.duckX, spot.x, 1e-3f)
+        assertEquals(90f + sim.duckY, spot.y, 1e-3f)
+        assertEquals(90f + sim.meanY, spot.surface, 1e-3f)
+        assertEquals(sim.duckScale, spot.scale, 0f)
+        assertEquals("a still pond hands nothing over", null, pond(halfway, reduced = true).apply { frames(3) }.spot())
+    }
+
     @Test fun `the full line sits under the header, the empty line just above the floor`() {
         val sim = pond(idle)
         sim.frames(1)

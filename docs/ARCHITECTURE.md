@@ -57,6 +57,10 @@ user chooses.
   notification can never silence a newer alarm, and a doubled +1 min can't add two minutes.
 - **No path clears a ringing state without silencing that ring.** A Cancel that arrives behind a
   ring stops the sound too. There is no unconditional "clear everything".
+- **The app never quiets that notification, even while its own screen shows the ring.** Android
+  opens the full-screen alarm for a new notification, and again from its card when the screen times
+  out during a ring nobody has answered. A card taken down to tidy the screen takes that with it. The
+  ringing screen leaves room for the card instead.
 - If the service fails to start, a retry is armed five seconds later, and a retry that finds a
   saved ring with no service running starts the same ring session again.
 - Settings, Test alarm is a real ring session, offered only when no timer is set.
@@ -136,7 +140,9 @@ the pond holds still at the right level and the motion sensor is never read.
 While an alarm rings, the pond gives way to the arrival: water rising across the whole window, the
 duck leaping out of it and the timer's ring closing behind it. `Arrival` is the timeline, and every
 value in it is a plain function of the seconds since the ring was first shown, so any moment can be
-drawn or tested alone and an hour-long ring never drifts. `ArrivalScene` draws it, and
+drawn or tested alone and an hour-long ring never drifts. When the pond was on screen the arrival takes
+over from it: the pond's duck dives where it floated and its water rises from where it stood. When
+the phone was asleep, it waits for the screen to be lit. `ArrivalScene` draws it, and
 `RingingScreen` sizes it, the words and the two buttons for the window. The full-screen alarm and
 the app use that one screen.
 

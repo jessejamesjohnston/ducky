@@ -30,6 +30,22 @@ class ArrivalTest {
         assertEquals("no jolt as it starts", Arrival.duckRise(Arrival.LAUNCH - 0.001f), Arrival.duckRise(Arrival.LAUNCH), 0.02f)
     }
 
+    @Test fun `the pond's duck dives from where it floated and is gone before the big one leaps`() {
+        assertEquals("no jump from the pond's last frame", 0f, Arrival.dive(0f), 0f)
+        assertEquals(0f, Arrival.divePose(0f, facing = -1f).rotation, 0f)
+        frames(0f, Arrival.DIVE).map(Arrival::dive).zipWithNext { a, b -> assertTrue(b > a) }
+        assertTrue("all of it is under water", Arrival.dive(Arrival.DIVE) > 1.3f)
+        assertTrue(Arrival.DIVE < Arrival.LAUNCH)
+        assertTrue("beak first to the left", Arrival.divePose(Arrival.DIVE, facing = -1f).rotation < -20f)
+        assertTrue("beak first to the right", Arrival.divePose(Arrival.DIVE, facing = 1f).rotation > 20f)
+    }
+
+    @Test fun `answered, the big duck is under water before its picture is half gone`() {
+        assertEquals(0f, Arrival.leave(0f), 0f)
+        assertTrue("even from the top of the leap", Arrival.leave(0.75f) - 0.42f > 1.1f)
+        assertTrue(Arrival.leave(0.5f) > 1f)
+    }
+
     @Test fun `the timer's ring is open at the breach and closed once the duck has landed`() {
         assertEquals(0f, Arrival.ringClosed(Arrival.BREACH), 0f)
         assertEquals(1f, Arrival.ringClosed(Arrival.CELEBRATION), 0f)

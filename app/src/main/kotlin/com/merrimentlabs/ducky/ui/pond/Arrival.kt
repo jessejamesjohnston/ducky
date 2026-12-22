@@ -16,6 +16,8 @@ import kotlin.math.sqrt
  * duck's own height above the water, positive downward, so the scene fits any window.
  */
 object Arrival {
+    /** The pond's own duck, when it was on screen, is under the water by now: it went to get ready. */
+    const val DIVE = 0.34f
     /** The duck breaks out from under the surface... */
     const val LAUNCH = 0.40f
     /** ...and lands back on it. */
@@ -54,6 +56,28 @@ object Arrival {
         val swing = 5.2f
         return exp(-damping * t) * (cos(swing * t) + damping / swing * sin(swing * t))
     }
+
+    /** How deep the pond's duck has gone, 0 to 1.5 of its own height: slowly at first, then quickly. */
+    fun dive(t: Float): Float {
+        val u = (t / DIVE).coerceIn(0f, 1f)
+        return 1.5f * u * u
+    }
+
+    /** How far the big duck has sunk once the ring is answered: under water when half of the scene is [gone]. */
+    fun leave(gone: Float): Float = (2.2f * gone).coerceAtMost(1.6f)
+
+    /** The pond's duck on its way under, beak first, the way it was facing. */
+    fun divePose(t: Float, facing: Float): DuckPose {
+        val u = (t / DIVE).coerceIn(0f, 1f)
+        diving.facing = facing
+        diving.rotation = facing * 34f * u
+        diving.wing = 0.7f * u
+        diving.lookX = 0.4f
+        diving.lookY = u
+        return diving
+    }
+
+    private val diving = DuckPose()
 
     /** Extra wave height while the water is still disturbed, 1 at the start and fading to 0. */
     fun swell(t: Float): Float = exp(-1.6f * t.coerceAtLeast(0f)) + 0.7f * pulse(t, LANDING, 2.4f)

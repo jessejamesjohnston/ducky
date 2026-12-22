@@ -13,7 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -54,10 +56,13 @@ private fun AlarmScreen(onStopped: () -> Unit) {
     LaunchedEffect(state) {
         if (state != null && !state!!.isRinging) onStopped()
     }
+    // The answered ring stays on screen while the window closes: an empty page would flash first.
+    var shown by remember { mutableStateOf<TimerState?>(null) }
+    state?.let { if (it.isRinging) shown = it }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val s = state
+        val s = shown
         val look = settings
-        if (s != null && s.isRinging && look != null) {
+        if (s != null && look != null) {
             RingingScreen(s, look.seedColorArgb, look.highContrast, top = { Spacer(Modifier.windowTopInset()) })
         }
     }

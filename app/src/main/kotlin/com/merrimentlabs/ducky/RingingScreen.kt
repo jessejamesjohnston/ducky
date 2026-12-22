@@ -61,7 +61,8 @@ import kotlinx.coroutines.delay
  * is the character here, never a control.
  *
  * Everything grows with the window, so a tablet across the kitchen says "Time's up" as plainly as
- * a phone in the hand. [top] holds what the app shows above the words (its header and any banner).
+ * a phone in the hand. [top] holds what the app shows above the words (its header and any banner);
+ * [stage] is the ring's picture, which the app hands over from its pond and keeps for the way back.
  *
  * The two buttons are measured first and never give up their height: whatever stands above them
  * (a banner, large text, a short window) scrolls instead, and the duck takes what is left.
@@ -72,6 +73,7 @@ internal fun RingingScreen(
     seed: Int,
     highContrast: Boolean,
     modifier: Modifier = Modifier,
+    stage: ArrivalStage = remember(state.ringingSinceMillis) { ArrivalStage(state.ringingSinceMillis) },
     top: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -80,7 +82,6 @@ internal fun RingingScreen(
     val dark = isSystemInDarkTheme()
     val scheme = MaterialTheme.colorScheme
     val colors = remember(seed, style, dark, highContrast, scheme) { PondColors.from(seed, style, dark, highContrast, scheme) }
-    val stage = remember { ArrivalStage() }
 
     // A tap turns the buttons off while it is carried out: the controller's session guard makes a
     // second tap harmless, but the screen shouldn't invite one. A new ring starts with working
@@ -101,7 +102,7 @@ internal fun RingingScreen(
     }
 
     Box(modifier.fillMaxSize()) {
-        ArrivalScene(session, stage, colors, rememberReducedMotion(), Modifier.matchParentSize())
+        ArrivalScene(stage, colors, rememberReducedMotion(), Modifier.matchParentSize())
         BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding()) {
             val size = ringingSize(maxWidth, maxHeight)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
@@ -173,7 +174,7 @@ private fun Headline(state: TimerState, size: RingingSize, modifier: Modifier) {
             autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = with(LocalDensity.current) { size.headline.toSp() }),
             modifier = Modifier.semantics { heading() },
         )
-        val elapsed = TimerMath.formatClock((now - state.ringingSinceMillis).coerceAtLeast(0L))
+        val elapsed = TimerMath.formatElapsed(now - state.ringingSinceMillis)
         Text(
             // total == 0 is the Settings "Test alarm" (no duration to name).
             text = if (state.totalMillis > 0) {

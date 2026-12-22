@@ -227,6 +227,29 @@ class MainActivityTest {
         rule.awaitNode { onNodeWithText("Add time to start") }
     }
 
+    @Test
+    fun `the pond's controls work while an answered ring's picture fades`() {
+        grantNotifications()
+        ringing()
+        launch()
+        rule.awaitNode { onNodeWithContentDescription("Stop alarm") }.performClick()
+        awaitTrue { !state().isRinging }
+        rule.awaitNode { onNodeWithContentDescription("Add 30 seconds") }.performClick()
+        awaitTrue { state().isRunning(System.currentTimeMillis()) }
+        rule.awaitNode { onNodeWithText("Tap to pause") }
+        rule.pump(30)
+        rule.onNodeWithText("Time's up").assertDoesNotExist()
+    }
+
+    @Test
+    fun `on a phone the headline leaves room for the alarm's card, which Android drops down over the app`() {
+        grantNotifications()
+        ringing()
+        launch()
+        val top = rule.awaitNode { onNodeWithText("Time's up") }.getUnclippedBoundsInRoot().top
+        assertTrue("$top", top >= 120.dp)
+    }
+
     private fun bothAnswersKeepTheirHeight(windowHeight: Int) {
         // Notifications refused: the banner stays up through every ring, and this screen is then the
         // only one that can stop the alarm.

@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -67,14 +68,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.merrimentlabs.ducky.ui.AppStyle
 import com.merrimentlabs.ducky.ui.LocalAppStyle
+import com.merrimentlabs.ducky.ui.pond.ArrivalLeaves
+import com.merrimentlabs.ducky.ui.pond.ArrivalStage
 import com.merrimentlabs.ducky.ui.pond.Pond
 import com.merrimentlabs.ducky.ui.pond.PondColors
 import com.merrimentlabs.ducky.ui.pond.PondSim
@@ -310,10 +315,17 @@ private fun PondScreen(
         }
     }
 
+    // The last ring's picture, until it has faded over the pond.
+    var leaving by remember { mutableStateOf<ArrivalStage?>(null) }
     if (s.isRinging) {
-        // The pond hears of the ring though it isn't drawn: when the ring ends, it refills from empty.
-        SideEffect { sim.setState(s) }
-        RingingScreen(s, seed, highContrast) {
+        // Read before the pond hears of the ring, which empties it.
+        val stage = remember(s.ringingSinceMillis) { ArrivalStage(s.ringingSinceMillis, sim.spot()) }
+        SideEffect {
+            leaving = stage.takeIf { !reduced }
+            // The pond hears of the ring though it isn't drawn: when the ring ends, it refills from empty.
+            sim.setState(s)
+        }
+        RingingScreen(s, seed, highContrast, stage = stage) {
             Column(Modifier.windowTopInset()) {
                 Header(style, onSettings)
                 blocker?.let {
@@ -321,7 +333,7 @@ private fun PondScreen(
                         it, style, askingNotifications, askAgain, onFix = { onFix(it) }, onDismiss = onDismissBlocker,
                         explaining = explainingNotifications, onContinue = onContinueAsk,
                     )
-                }
+                } ?: Spacer(Modifier.height(cardRoom(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() })))
             }
         }
         return
@@ -451,7 +463,15 @@ private fun PondScreen(
             }
         }
     }
+    leaving?.let { ArrivalLeaves(it, colors, onGone = { leaving = null }) }
 }
+
+/**
+ * Room above "Time's up" for the alarm's own card, which Android drops down over the app and leaves
+ * there: without it the card covers the words. A wide window's card is clear of them, and a short
+ * window needs the height for the duck.
+ */
+internal fun cardRoom(window: DpSize): Dp = if (window.width < 600.dp && window.height >= 700.dp) 40.dp else 0.dp
 
 /** How far inside the pond its keyboard focus ring sits. */
 private val FOCUS_INSET = 6.dp

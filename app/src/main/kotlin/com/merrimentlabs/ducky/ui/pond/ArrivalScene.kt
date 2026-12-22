@@ -1,12 +1,18 @@
 package com.merrimentlabs.ducky.ui.pond
 
+import android.view.Display
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -22,15 +28,31 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalView
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Where the ringing screen's layout left room for the picture, in pixels of the whole window. */
-class ArrivalStage {
+/** Where the pond's duck floated and how high its water stood when the time ran out, in pixels of the whole window. */
+class DuckSpot(val x: Float, val y: Float, val scale: Float, val facing: Float, val surface: Float)
+
+/**
+ * One ring's picture: how far it has played, and where the ringing screen's layout left room for
+ * it, in pixels of the whole window. [session] identifies the ring. [from] is the pond it takes
+ * over from, when the pond was on screen: its duck dives and its water rises, where the alarm
+ * over a lock screen starts from an empty window.
+ */
+class ArrivalStage(val session: Long, val from: DuckSpot? = null) {
+    /** Seconds of the arrival shown so far. */
+    internal var seconds by mutableFloatStateOf(0f)
+
+    /** Once the ring is answered, how far the picture has gone: 0 to 1. */
+    internal var gone by mutableFloatStateOf(0f)
+
     /** The space between the words and the buttons, written on layout. */
     var top by mutableFloatStateOf(Float.NaN)
     var bottom by mutableFloatStateOf(Float.NaN)
@@ -44,30 +66,33 @@ class ArrivalStage {
  * between the words and the buttons allows, and the timer's ring behind it (see [Arrival] for what
  * they do). Decoration: it has no semantics, and under reduced motion it is one still picture.
  *
- * [session] identifies the ring. The arrival plays once for each; coming back to the screen (a
- * rotation, a resized window) finds the duck already there.
+ * The arrival plays once for each ring; coming back to the screen (a rotation, a resized window)
+ * finds the duck already there.
  */
 @Composable
 fun ArrivalScene(
-    session: Long,
     stage: ArrivalStage,
     colors: PondColors,
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val view = LocalView.current
     // The ring it was played for, not a flag: a saved flag would come back for the next ring too.
     var arrivedFor by rememberSaveable { mutableLongStateOf(0L) }
-    var seconds by remember(session) { mutableFloatStateOf(if (arrivedFor == session) Arrival.ARRIVED else 0f) }
-    LaunchedEffect(session, reducedMotion) {
+    remember(stage) { stage.also { if (arrivedFor == it.session) it.seconds = max(it.seconds, Arrival.ARRIVED) } }
+    LaunchedEffect(stage, reducedMotion) {
         if (reducedMotion) return@LaunchedEffect
         var last = 0L
+        var dark = 0f
         while (true) {
             withFrameNanos { now ->
                 // Counted in frames drawn, so a slow first frame delays the arrival and never skips it.
-                if (last != 0L) seconds += ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
+                val frame = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
                 last = now
+                // An alarm that wakes the phone draws before the screen is lit: the arrival waits for eyes.
+                if (stage.seconds == 0f && dark < LONGEST_WAIT && !isLit(view.display)) dark += frame else stage.seconds += frame
             }
-            if (seconds >= Arrival.ARRIVED) arrivedFor = session
+            if (stage.seconds >= Arrival.ARRIVED) arrivedFor = stage.session
         }
     }
 
@@ -77,12 +102,40 @@ fun ArrivalScene(
         modifier.drawWithCache {
             val art = ArrivalArt(size, density, stage, colors)
             onDrawBehind {
-                Arrival.pose(seconds, reducedMotion, pose)
-                drawArrival(if (reducedMotion) null else seconds, art, colors, duck, pose)
+                Arrival.pose(stage.seconds, reducedMotion, pose)
+                drawArrival(if (reducedMotion) null else stage.seconds, stage.gone, art, stage.from, colors, duck, pose)
             }
         }
     )
 }
+
+/** The longest the arrival waits for a screen that never says it is lit. */
+private const val LONGEST_WAIT = 1.5f
+
+/** Whether [display] shows what is drawn on it; one that can't be asked counts as lit. */
+internal fun isLit(display: Display?): Boolean =
+    display == null || display.state !in setOf(Display.STATE_OFF, Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND)
+
+/**
+ * The scene of a ring that was just answered: its duck dives and its water fades over the pond that
+ * takes its place. It draws no sky, so the pond's own words are readable from the first frame, and
+ * the buttons under it already work. [onGone] is called at the end.
+ */
+@Composable
+fun ArrivalLeaves(stage: ArrivalStage, colors: PondColors, onGone: () -> Unit, modifier: Modifier = Modifier) {
+    val gone = rememberUpdatedState(onGone)
+    remember(stage) { stage.also { it.gone = FIRST_STEP } }
+    LaunchedEffect(stage) {
+        animate(FIRST_STEP, 1f, animationSpec = tween(LEAVES_MS, easing = LinearOutSlowInEasing)) { value, _ -> stage.gone = value }
+        gone.value()
+    }
+    ArrivalScene(stage, colors, reducedMotion = false, modifier.fillMaxSize().graphicsLayer { alpha = 1f - stage.gone })
+}
+
+private const val LEAVES_MS = 280
+
+/** Where the way out starts, so that its first frame already shows the pond. */
+private const val FIRST_STEP = 0.15f
 
 /** The scene's sizes and the paths each frame refills: built once per window size. */
 private class ArrivalArt(size: Size, private val density: Float, stage: ArrivalStage, c: PondColors) {
@@ -161,14 +214,20 @@ private const val TWO_PI = (2 * PI).toFloat()
 private fun wave(x: Float, t: Float, length: Float, lag: Float): Float =
     0.62f * sin(TWO_PI * x / length - 1.5f * t + lag) + 0.38f * sin(TWO_PI * x / (length * 0.43f) + 2.3f * t + 1.3f + lag)
 
-/** Draws the scene [seconds] after the ring began, or its one still picture when null. */
-private fun DrawScope.drawArrival(seconds: Float?, a: ArrivalArt, c: PondColors, duck: DuckPainter, pose: DuckPose) {
+/** Draws the scene [seconds] after the ring began, or its one still picture when null; [gone] of it has left. */
+private fun DrawScope.drawArrival(
+    seconds: Float?, gone: Float, a: ArrivalArt, from: DuckSpot?, c: PondColors, duck: DuckPainter, pose: DuckPose,
+) {
     val t = seconds ?: Arrival.ARRIVED
     val still = seconds == null
-    val mean = a.waterline + (a.h - a.waterline) * (if (still) 0f else Arrival.waterLeft(t))
-    val amp = a.waveHeight * (0.8f + if (still) 0f else 2.2f * Arrival.swell(t))
+    // The water comes up from the window's foot, or from where the pond's water stood.
+    val start = from?.surface ?: a.h
+    val mean = a.waterline + (start - a.waterline) * (if (still) 0f else Arrival.waterLeft(t))
+    // The pond was nearly still, so its water takes a moment to be stirred up.
+    val stirred = if (from == null || still) 1f else 0.2f + 0.8f * PondMath.smoothstep(0f, Arrival.DIVE, t)
+    val amp = a.waveHeight * (0.8f + if (still) 0f else 2.2f * Arrival.swell(t)) * stirred
 
-    drawRect(c.sky)
+    if (gone == 0f) drawRect(c.sky)
     drawRing(if (still) 1f else Arrival.ringClosed(t), if (still) -1f else Arrival.echo(t), a, c)
 
     // The surface's paths are drawn around its mean, so the water's gradient hangs from it.
@@ -192,7 +251,11 @@ private fun DrawScope.drawArrival(seconds: Float?, a: ArrivalArt, c: PondColors,
         drawRect(a.hazeBrush, Offset(0f, -a.hazeH), Size(a.w, a.hazeH))
         drawPath(a.back, c.backWave, alpha = if (c.highContrast) 1f else 0.62f)
     }
-    val rise = if (still) 0f else Arrival.duckRise(t)
+    if (from != null && !still && t < Arrival.DIVE) {
+        val y = from.y - DuckPainter.TOP * from.scale * Arrival.dive(t)
+        with(duck) { drawDuck(Arrival.divePose(t, from.facing), from.x, y, from.scale, c.duckOutline) }
+    }
+    val rise = if (still) 0f else Arrival.duckRise(t) + Arrival.leave(gone)
     with(duck) { drawDuck(pose, a.duckX, underDuck - DuckPainter.TOP * a.duckScale * rise, a.duckScale, c.duckOutline) }
     translate(top = mean) {
         drawPath(a.front, a.waterBrush)

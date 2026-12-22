@@ -62,6 +62,12 @@ object TimerMath {
         return if (h > 0) english("%d:%02d:%02d", h, m, s) else english("%d:%02d", m, s)
     }
 
+    /**
+     * Time gone by, as [formatClock] writes it. Counting up, a second counts once it is over: a
+     * ring that has just begun has been ringing for 0:00.
+     */
+    fun formatElapsed(millis: Long): String = formatClock(millis.coerceAtLeast(0) / 1000 * 1000)
+
     /** "30s", "1m", "5m", "1m 30s": for increment button labels. */
     fun formatIncrement(context: Context, seconds: Int): String {
         val m = seconds / 60
