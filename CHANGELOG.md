@@ -4,6 +4,17 @@ All notable changes to Ducky are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Earlier versions were private test builds and were not published.
 
+## [0.30.1] - Unreleased
+
+### Fixed
+
+- While an alarm rings, "Time's up" and the two buttons fit the window again after it changes: a
+  foldable closed and opened, a phone turned, a window resized or put in split screen. The words
+  could keep the size they had in the window before, half the size they should be on an opened
+  foldable. The clock on the timer screen had the same fault.
+- In the alarm's scene, the page no longer shows between the two waves as a pale patch with a flat
+  top.
+
 ## [0.30.0] - 2026-12-23
 
 ### Added

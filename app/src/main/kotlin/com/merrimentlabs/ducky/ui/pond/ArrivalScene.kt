@@ -169,8 +169,6 @@ private class ArrivalArt(size: Size, private val density: Float, stage: ArrivalS
     val ringColor = lerp(c.sky, c.waterTop, if (c.highContrast) 1f else if (c.dark) 0.75f else 0.70f)
     val ringTrack = lerp(c.sky, c.waterTop, if (c.dark) 0.22f else 0.20f)
 
-    val hazeH = dp(90f)
-    val hazeBrush = Brush.verticalGradient(listOf(Color.Transparent, c.haze.copy(alpha = 0.7f)), startY = -hazeH, endY = 0f)
     val waterBrush = Brush.verticalGradient(0f to c.waterTop, 1f to c.waterDeep, startY = 0f, endY = (h - waterline) * 0.95f)
     val crestStroke = Stroke(width = dp(2f), cap = StrokeCap.Round)
     val lineStroke = Stroke(width = dp(3f), cap = StrokeCap.Round)
@@ -180,6 +178,12 @@ private class ArrivalArt(size: Size, private val density: Float, stage: ArrivalS
     val crest = Path()
     val waveLength = (w * 0.95f).coerceIn(dp(260f), dp(640f))
     val waveHeight = dp(5f) + 0.012f * h
+
+    val hazeH = dp(90f)
+    /** The haze goes on under the surface's lowest trough, or its flat edge shows between the two waves. */
+    val hazeBelow = waveHeight * HIGHEST_WAVES
+    /** Full strength from the surface's mean down: a gradient keeps its last color past its end. */
+    val hazeBrush = Brush.verticalGradient(listOf(Color.Transparent, c.haze.copy(alpha = 0.7f)), startY = -hazeH, endY = 0f)
 
     val splash = Splash(duckScale)
 
@@ -208,6 +212,11 @@ private class Splash(scale: Float) {
 }
 
 private const val POINTS = 72
+/** The waves at rest, and what the arrival's swell adds at its strongest, in wave heights. */
+private const val CALM_WAVES = 0.8f
+private const val SWOLLEN_WAVES = 2.2f
+/** Taller than any wave of the scene: the swell starts at 1 and has died down by the landing, which adds less. */
+private const val HIGHEST_WAVES = CALM_WAVES + SWOLLEN_WAVES
 private const val TWO_PI = (2 * PI).toFloat()
 
 /** The surface's height at [x] around its mean. Two waves that never line up, as in the pond. */
@@ -225,7 +234,7 @@ private fun DrawScope.drawArrival(
     val mean = a.waterline + (start - a.waterline) * (if (still) 0f else Arrival.waterLeft(t))
     // The pond was nearly still, so its water takes a moment to be stirred up.
     val stirred = if (from == null || still) 1f else 0.2f + 0.8f * PondMath.smoothstep(0f, Arrival.DIVE, t)
-    val amp = a.waveHeight * (0.8f + if (still) 0f else 2.2f * Arrival.swell(t)) * stirred
+    val amp = a.waveHeight * (CALM_WAVES + if (still) 0f else SWOLLEN_WAVES * Arrival.swell(t)) * stirred
 
     if (gone == 0f) drawRect(c.sky)
     drawRing(if (still) 1f else Arrival.ringClosed(t), if (still) -1f else Arrival.echo(t), a, c)
@@ -248,7 +257,7 @@ private fun DrawScope.drawArrival(
 
     val underDuck = mean + amp * wave(a.duckX, t, a.waveLength, 0f)
     translate(top = mean) {
-        drawRect(a.hazeBrush, Offset(0f, -a.hazeH), Size(a.w, a.hazeH))
+        drawRect(a.hazeBrush, Offset(0f, -a.hazeH), Size(a.w, a.hazeH + a.hazeBelow))
         drawPath(a.back, c.backWave, alpha = if (c.highContrast) 1f else 0.62f)
     }
     if (from != null && !still && t < Arrival.DIVE) {

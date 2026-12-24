@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.merrimentlabs.ducky.ui.Figtree
+import com.merrimentlabs.ducky.ui.FittedText
 import com.merrimentlabs.ducky.ui.LocalAppStyle
 import com.merrimentlabs.ducky.ui.pond.ArrivalScene
 import com.merrimentlabs.ducky.ui.pond.ArrivalStage
@@ -159,7 +158,7 @@ private fun Headline(state: TimerState, size: RingingSize, modifier: Modifier) {
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         // One line, as large as the window's width allows: this is read from across a room.
-        BasicText(
+        FittedText(
             text = stringResourceStyled(stringResource(R.string.alarm_done), style.upperCaseLabels),
             style = LocalTextStyle.current.merge(
                 TextStyle(
@@ -169,9 +168,8 @@ private fun Headline(state: TimerState, size: RingingSize, modifier: Modifier) {
                     textAlign = TextAlign.Center,
                 )
             ),
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = with(LocalDensity.current) { size.headline.toSp() }),
+            smallest = 24.sp,
+            largest = with(LocalDensity.current) { size.headline.toSp() },
             modifier = Modifier.semantics { heading() },
         )
         val elapsed = TimerMath.formatElapsed(now - state.ringingSinceMillis)

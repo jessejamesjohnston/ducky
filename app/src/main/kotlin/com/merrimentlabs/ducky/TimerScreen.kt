@@ -35,8 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -77,6 +75,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.merrimentlabs.ducky.ui.AppStyle
+import com.merrimentlabs.ducky.ui.FittedText
 import com.merrimentlabs.ducky.ui.LocalAppStyle
 import com.merrimentlabs.ducky.ui.pond.ArrivalLeaves
 import com.merrimentlabs.ducky.ui.pond.ArrivalStage
@@ -547,21 +546,17 @@ private fun ReadoutLayer(
         // One line, as big as the pond allows up to the full size: a short window (split screen
         // beside a recipe) at large text squeezed the pond until a fixed-size clock was clipped
         // away. Weighted without fill, it gets the height the hint below leaves.
-        BasicText(
+        FittedText(
             text = clock,
-            // BasicText applies no theme on its own: merge the theme's text style (letter
+            // It applies no theme on its own: merge the theme's text style (letter
             // spacing included), as a Material Text would.
             style = LocalTextStyle.current.merge(
                 TextStyle(color = ink, fontWeight = style.clockWeight, fontFamily = style.clockFont)
             ),
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = 20.sp,
-                // In a phone's pond the clock follows the text size; past that it follows the window.
-                maxFontSize = (if (clockSize == CLOCK) CLOCK.value else with(LocalDensity.current) { maxOf(clockSize.toSp().value, CLOCK.value) }).sp *
-                    (if (style.clockFont == FontFamily.Monospace) 0.82f else 1f),
-            ),
+            smallest = 20.sp,
+            // In a phone's pond the clock follows the text size; past that it follows the window.
+            largest = (if (clockSize == CLOCK) CLOCK.value else with(LocalDensity.current) { maxOf(clockSize.toSp().value, CLOCK.value) }).sp *
+                (if (style.clockFont == FontFamily.Monospace) 0.82f else 1f),
             modifier = Modifier.weight(1f, fill = false).then(
                 if (spokenTime != null) Modifier.semantics { contentDescription = spokenTime }
                 else Modifier

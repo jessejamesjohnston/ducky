@@ -1,6 +1,7 @@
 package com.merrimentlabs.ducky
 
 import com.merrimentlabs.ducky.ui.Figtree
+import com.merrimentlabs.ducky.ui.FittedText
 import com.merrimentlabs.ducky.ui.focusRingColor
 import com.merrimentlabs.ducky.ui.focusRing
 import androidx.compose.foundation.BorderStroke
@@ -14,8 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -216,7 +215,7 @@ fun ChunkyButton(
     ) {
         // One line that shrinks to fit: wrapped at a large font scale, a long preset ("+1m 30s")
         // would break at the space and show only "+1m" on a button that adds 90 seconds.
-        BasicText(
+        FittedText(
             text = if (style.upperCaseLabels) label.uppercase() else label,
             style = TextStyle(
                 fontWeight = FontWeight.SemiBold,
@@ -224,9 +223,8 @@ fun ChunkyButton(
                 textAlign = TextAlign.Center,
                 color = fg,
             ),
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = fontSize.sp),
+            smallest = 10.sp,
+            largest = fontSize.sp,
             modifier = Modifier.padding(horizontal = 6.dp).then(
                 if (spokenLabel != null) Modifier.semantics { contentDescription = spokenLabel }
                 else Modifier
